@@ -2,17 +2,57 @@ from seshat.apps.core.models import Polity, Variablehierarchy, Section, Subsecti
 # from seshat.apps.crisisdb.models import *
 import django.apps
 import pprint
-from seshat.apps.crisisdb.models import Crisis_consequence, Power_transition, Human_sacrifice
+from seshat.apps.crisisdb.models import Crisis_consequence, Power_transition, Human_sacrifice, Instability_event
+
+from seshat.apps.general.models import Polity_degree_of_centralization, Polity_suprapolity_relations
 # from seshat.apps.crisisdb.models import Us_location, Us_violence_subtype, Us_violence_data_source, Us_violence, External_conflict, Internal_conflict, External_conflict_side, Agricultural_population, Arable_land, Arable_land_per_farmer, Gross_grain_shared_per_agricultural_population, Net_grain_shared_per_agricultural_population, Surplus, Military_expense, Silver_inflow, Silver_stock, Total_population, Gdp_per_capita, Drought_event, Locust_event, Socioeconomic_turmoil_event, Crop_failure_event, Famine_event, Disease_outbreak
 
 from django.contrib.contenttypes.models import ContentType
 from django.apps import apps
 
-from django.db.models import Q
+from django.db.models import Q, Value
 
 from ..apps.core.models import Polity
 import requests
 from requests.structures import CaseInsensitiveDict
+
+# repos.py
+from typing import Optional, Iterable, Dict, Any
+from django.db.models.functions import Coalesce
+from seshat.apps.core.models import Variablehierarchy, Section
+
+def list_variable_hierarchies(
+    canonical: Optional[str] = None,
+    section_name: Optional[str] = None,
+    subsection_name: Optional[str] = None,
+) -> Iterable[Variablehierarchy]:
+    """
+    Return Variablehierarchy rows with section/subsection eagerly loaded and
+    (optionally) filtered by canonical, section, and subsection names (case-insensitive).
+    """
+    qs = (
+        Variablehierarchy.objects
+        .select_related("section", "subsection")   # eager load to avoid N+1
+        .order_by("sort_order", "pk")
+    )
+
+    # filter by canonical name OR fall back to "name" if canonical is null
+    if canonical:
+        canonical = canonical.strip()
+        qs = qs.annotate(
+            search_canonical=Coalesce("canonical_name", "name")
+        ).filter(search_canonical__iexact=canonical)
+
+    if section_name:
+        qs = qs.filter(section__name__iexact=section_name.strip())
+
+    if subsection_name:
+        qs = qs.filter(subsection__name__iexact=subsection_name.strip())
+
+    #for q in qs:
+    #    print(q.canonical_name, q.section, q.subsection)
+
+    return qs
 
 
 vars_dic_for_utils = {
@@ -150,20 +190,6 @@ def dic_of_all_vars_in_sections():
     return (my_vars)
 
 
-def adder(a, b):
-    """
-    Adds two numbers together.
-
-    Args:
-        a (int): The first number to be added.
-        b (int): The second number to be added.
-
-    Returns:
-        int: The sum of the two numbers.
-    """
-    print(a+b)
-
-
 def section_dic_extractor():
     """
     Extracts a dictionary of all sections in the database.
@@ -177,7 +203,7 @@ def section_dic_extractor():
     for item in list(my_list):
         dic_to_be_returned[item.name] = item.id
 
-    print(dic_to_be_returned)
+    #print(dic_to_be_returned)
     return dic_to_be_returned
 
 def subsection_dic_extractor():
@@ -193,7 +219,7 @@ def subsection_dic_extractor():
     for item in list(my_list):
         dic_to_be_returned[item.name] = item.id
 
-    print(dic_to_be_returned)
+    #print(dic_to_be_returned)
     return dic_to_be_returned
 
 
@@ -229,43 +255,43 @@ def subsection_dic_extractor():
 #     print(all_var_hiers)
 #     print(my_secs)
 
-# GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOD Function
-def test_for_varhier_dic():
-    """
-    Extracts a dictionary of all variables in the database. This dictionary is
-    structured in a way that it can be used to generate a hierarchical
-    representation of the variables.
+# # GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOD Function
+# def test_for_varhier_dic():
+#     """
+#     Extracts a dictionary of all variables in the database. This dictionary is
+#     structured in a way that it can be used to generate a hierarchical
+#     representation of the variables.
 
-    Returns:
-        dict: A dictionary of all variables.
-    """
-    all_sections = Section.objects.all()
-    all_subsections = Subsection.objects.all()
-    all_varhiers = Variablehierarchy.objects.all()
-    meta_data_dict = {}
-    # for ct in my_sections_dic.items():
-    #     m = ct.model_class()
-    #     #full_name = m.__module__ + m.__name__
-    #     full_name = m.__name__
-    #     meta_data_dict[full_name.lower()] = [full_name.split('.')[-1].replace("_", ' '), m._default_manager.count(), full_name.lower()+"-create",full_name.lower()+"s"]
-    #     print (f".{m.__name__}	{m._default_manager.count()}")
-    my_dict = {}
-    context = {}
+#     Returns:
+#         dict: A dictionary of all variables.
+#     """
+#     all_sections = Section.objects.all()
+#     all_subsections = Subsection.objects.all()
+#     all_varhiers = Variablehierarchy.objects.all()
+#     meta_data_dict = {}
+#     # for ct in my_sections_dic.items():
+#     #     m = ct.model_class()
+#     #     #full_name = m.__module__ + m.__name__
+#     #     full_name = m.__name__
+#     #     meta_data_dict[full_name.lower()] = [full_name.split('.')[-1].replace("_", ' '), m._default_manager.count(), full_name.lower()+"-create",full_name.lower()+"s"]
+#     #     print (f".{m.__name__}	{m._default_manager.count()}")
+#     my_dict = {}
+#     context = {}
 
-    for sect in all_sections:
-        my_dict[sect.name] = {}
-        for subsect in all_subsections:
-            list_of_all_varhiers_in_here = []
-            for item in all_varhiers:
-                #print(item, item.section, item.subsection, sect.name, subsect.name)
-                if item.section.name == sect.name and item.subsection.name == subsect.name:
-                    print("We hit it")
-                    list_of_all_varhiers_in_here.append(item.name.lower())
-            if list_of_all_varhiers_in_here:
-                my_dict[sect.name][subsect.name] = list_of_all_varhiers_in_here
-    context["my_dict"] = my_dict
-    pprint.pprint(my_dict)
-    return my_dict
+#     for sect in all_sections:
+#         my_dict[sect.name] = {}
+#         for subsect in all_subsections:
+#             list_of_all_varhiers_in_here = []
+#             for item in all_varhiers:
+#                 #print(item, item.section, item.subsection, sect.name, subsect.name)
+#                 if item.section.name == sect.name and item.subsection.name == subsect.name:
+#                     print("We hit it")
+#                     list_of_all_varhiers_in_here.append(item.name.lower())
+#             if list_of_all_varhiers_in_here:
+#                 my_dict[sect.name][subsect.name] = list_of_all_varhiers_in_here
+#     context["my_dict"] = my_dict
+#     pprint.pprint(my_dict)
+#     return my_dict
     #return render(request, 'crisisdb/qing-vars.html', context=context)
 
 
@@ -431,15 +457,15 @@ def get_all_general_data_for_a_polity(polity_id):
 
                 if my_s:
                     all_vars_grouped_g[my_s]["None"][m.__name__] = my_data
-                else:
-                    print(f"-------------{my_s},")
+                # else:
+                #     print(f"-------------{my_s},")
             else:
                 my_s = m().subsection()
 
                 if my_s:
                     all_vars_grouped_g[my_s]["None"][m.__name__] = None
-                else:
-                    print(f"--------xxx-----{my_s},")
+                # else:
+                #     print(f"--------xxx-----{my_s},")
                 #if "ra" not in m.__name__.lower() or "paper" not in m.__name__.lower():
                 #    print(f"------{m.subsection()}-------")
     #print(all_vars_grouped_g)
@@ -497,8 +523,8 @@ def get_all_sc_data_for_a_polity(polity_id):
                     all_vars_grouped[my_s][my_ss][m.__name__] = my_data
                 elif my_s:
                     all_vars_grouped[my_s]["None"][m.__name__] = my_data
-                else:
-                    print(f"-------------{my_s}, {my_ss}")
+                # else:
+                #     print(f"-------------{my_s}, {my_ss}")
 
             else:
                 my_s = m().subsection()
@@ -508,8 +534,8 @@ def get_all_sc_data_for_a_polity(polity_id):
                     all_vars_grouped[my_s][my_ss][m.__name__] = my_data
                 elif my_s:
                     all_vars_grouped[my_s]["None"][m.__name__] = my_data
-                else:
-                    print(f"--------xxx-----{my_s},")
+                # else:
+                #     print(f"--------xxx-----{my_s},")
                 #if "ra" not in m.__name__.lower() or "paper" not in m.__name__.lower():
                 #    print(f"------{m.subsection()}-------")
     #print(all_vars_grouped)
@@ -577,23 +603,182 @@ def get_all_wf_data_for_a_polity(polity_id):
 
                 if my_s:
                     all_vars_grouped_wf[my_s]["None"][m.__name__] = my_data
-                else:
-                    print(f"-------------{my_s},")
+                # else:
+                #     print(f"-------------{my_s},")
             else:
                 my_s = m().subsection()
 
                 if my_s:
                     all_vars_grouped_wf[my_s]["None"][m.__name__] = None
-                else:
-                    print(f"--------xxx-----{my_s},")
+                # else:
+                #     print(f"--------xxx-----{my_s},")
                 #if "ra" not in m.__name__.lower() or "paper" not in m.__name__.lower():
                 #    print(f"------{m.subsection()}-------")
     #print(all_vars_grouped_wf)
 
     return all_vars_grouped_wf, has_any_data
 
+def get_all_ec_data_for_a_polity(polity_id, user):
+    """
+    Gets all data for a given polity ID from the "ec" app.
 
-def get_all_rt_data_for_a_polity(polity_id):
+    Args:
+        polity_id (int): The ID of the polity.
+
+    Returns:
+        tuple: A tuple containing a dictionary of all data for the polity and a boolean value indicating whether the polity has any data.
+    """
+
+    if not user.has_perm('core.add_capital'):
+        return {}, False  # Return empty data if user lacks permission
+    app_name = 'ec'  # Replace with your app name
+    models_1 = apps.get_app_config(app_name).get_models()
+
+    has_any_data = False
+
+    all_vars_grouped_ec = {}
+    for model in models_1:
+        model_name = model.__name__
+
+        s_value = "Luxury Goods"
+        ss_value = None
+
+        if s_value not in all_vars_grouped_ec:
+            all_vars_grouped_ec[s_value] = {}
+            if ss_value:
+                all_vars_grouped_ec[s_value][ss_value] = {}
+            else:
+                all_vars_grouped_ec[s_value]["None"] = {}
+        else:
+            if ss_value:
+                all_vars_grouped_ec[s_value][ss_value] = {}
+            else:
+                all_vars_grouped_ec[s_value]["None"] = {}
+    #print(all_vars_grouped_ec)
+    #########
+    #ll_vars_grouped = {}
+    for ct in ContentType.objects.all():
+        m = ct.model_class()
+        if m and m.__module__ == "seshat.apps.ec.models":
+            my_data = m.objects.filter(polity = polity_id)
+            #print('mmmmmmmmmmmmmmmmm:', m.__name__ )
+            if m.__name__ == 'Precious_metal':
+                #print('Hooooooooooooooo')
+                continue
+
+            #print(f"--------xxxxxxxxxxxxx-----{m.__name__}, ")
+            if my_data:
+                has_any_data = True
+                my_s = "Luxury Goods"
+                #print(f"-------------{my_s}, ")
+
+                if my_s:
+                    all_vars_grouped_ec[my_s]["None"][m.__name__] = my_data
+                # else:
+                #     print(f"-------------{my_s},")
+            else:
+                my_s = "Luxury Goods"
+
+                if my_s:
+                    all_vars_grouped_ec[my_s]["None"][m.__name__] = None
+                # else:
+                #     print(f"--------xxx-----{my_s},")
+                #if "ra" not in m.__name__.lower() or "paper" not in m.__name__.lower():
+                #    print(f"------{m.subsection()}-------")
+    #print(all_vars_grouped_ec)
+
+    return all_vars_grouped_ec, has_any_data
+
+
+# Define models that should always be accessible
+PUBLIC_MODELS = {'Moralizing_supernatural_punishment_and_reward','Moralizing_supernatural_concern_is_primary','Moralizing_enforcement_is_certain','Moralizing_enforcement_is_broad','Moralizing_enforcement_is_targeted','Moralizing_enforcement_of_rulers','Moralizing_religion_adopted_by_elites','Moralizing_religion_adopted_by_commoners','Moralizing_enforcement_in_afterlife','Moralizing_enforcement_in_this_life','Moralizing_enforcement_is_agentic',} 
+RESTRICTED_MODELS = {'Widespread_religion', 'Official_religion','Elites_religion','Theo_sync_dif_rel','Sync_rel_pra_ind_beli','Religious_fragmentation','Gov_vio_freq_rel_grp','Gov_res_pub_wor','Gov_res_pub_pros','Gov_res_conv','Gov_press_conv','Gov_res_prop_own_for_rel_grp','Tax_rel_adh_act_ins','Gov_obl_rel_grp_ofc_reco','Gov_res_cons_rel_buil','Gov_res_rel_edu','Gov_res_cir_rel_lit','Gov_dis_rel_grp_occ_fun','Soc_vio_freq_rel_grp','Soc_dis_rel_grp_occ_fun','Gov_press_conv_for_aga',}  
+
+RELEASED_POLS = {"kh_chenla", "pe_wari_emp", "in_kampili_k", "in_kalyani_chalukya_emp", "in_hoysala_k", "et_aksum_emp_3", "et_aksum_emp_2", "ni_proto_yoruboid", "ni_sokoto", "gm_kaabu_emp"}
+
+def get_all_rt_data_for_a_polity(request, polity_id):
+    """
+    Gets all data for a given polity ID from the "rt" app.
+    Some models are publicly accessible, while others require 'add_capital' permission.
+
+    Args:
+        request (HttpRequest or None): The request object to check user permissions.
+        polity_id (int): The ID of the polity.
+
+    Returns:
+        tuple: A dictionary of all data for the polity and a boolean indicating whether the polity has any data.
+    """
+    user = request.user if request else None
+    app_name = 'rt'  
+    models_1 = apps.get_app_config(app_name).get_models()
+    this_polity = Polity.objects.get(id=polity_id)
+    this_polity_new_name = this_polity.new_name
+
+    #print(this_polity_new_name)
+
+    has_any_data = False
+    all_vars_grouped_rt = {}
+
+    for model in models_1:
+        model_name = model.__name__
+        #print(f"Model: {model.__name__}, Verbose Name: {model._meta.verbose_name_plural}")
+
+        # Skip restricted models if user does not have permission
+        if model_name in RESTRICTED_MODELS and this_polity_new_name not in RELEASED_POLS:
+            if not user or not user.has_perm('core.add_capital'):
+                #print(model_name)
+                continue
+
+        s_value = str(model().subsection())
+
+        if s_value not in all_vars_grouped_rt:
+            all_vars_grouped_rt[s_value] = {}
+            all_vars_grouped_rt[s_value]["None"] = {}
+
+        # add HS manually
+        all_vars_grouped_rt['Human Sacrifice'] = {}
+        all_vars_grouped_rt['Human Sacrifice']["None"] = {}
+
+    for ct in ContentType.objects.filter(app_label='rt'):
+        mm = ct.model_class()
+        if mm and mm.__module__ == "seshat.apps.rt.models":
+            # Skip restricted models if user does not have permission
+            if mm.__name__ in RESTRICTED_MODELS and this_polity_new_name not in RELEASED_POLS:
+                if not user or not user.has_perm('core.add_capital'):
+                    continue
+
+            my_data = mm.objects.filter(polity=polity_id)
+
+            if my_data:
+                has_any_data = True
+                my_s = mm().subsection()
+                if my_s:
+                    all_vars_grouped_rt[my_s]["None"][mm.__name__] = my_data
+                # else:
+                #     print(f"Invalid subsection for model: {mm.__name__}")
+            else:
+                my_s = mm().subsection()
+                if my_s:
+                    all_vars_grouped_rt[my_s]["None"][mm.__name__] = None
+                # else:
+                #     print(f"--------xxx-----{my_s},")
+
+    if user and user.has_perm('core.add_capital'):
+        #print("hooooy")
+        hs_data = Human_sacrifice.objects.filter(polity = polity_id)
+        if hs_data:
+            #print(hs_data)
+            has_any_data = True
+            my_s = 'Human Sacrifice'
+            all_vars_grouped_rt[my_s]["None"]['Human_sacrifice'] = hs_data
+        else:
+            my_s = 'Human Sacrifice'
+            all_vars_grouped_rt[my_s]["None"]['Human_sacrifice'] = None
+
+    return all_vars_grouped_rt, has_any_data
+
+
+def get_all_rt_data_for_a_polity_old(polity_id):
     """
     Gets all data for a given polity ID from the "rt" app.
 
@@ -628,7 +813,6 @@ def get_all_rt_data_for_a_polity(polity_id):
         if mm and mm.__module__ == "seshat.apps.rt.models":
             my_data = mm.objects.filter(polity=polity_id)
             if mm.__name__ in ["A_religion",]:
-                print("Skipping Religion model")
                 continue
 
             #print(f"Processing model: {mm.__name__}")
@@ -638,15 +822,15 @@ def get_all_rt_data_for_a_polity(polity_id):
                 #print(f"Adding data for subsection: {my_s}")
                 if my_s:
                     all_vars_grouped_rt[my_s]["None"][mm.__name__] = my_data
-                else:
-                    print(f"Invalid subsection for model: {mm.__name__}")
+                # else:
+                #     print(f"Invalid subsection for model: {mm.__name__}")
             else:
                 my_s = mm().subsection()
 
                 if my_s:
                     all_vars_grouped_rt[my_s]["None"][mm.__name__] = None
-                else:
-                    print(f"--------xxx-----{my_s},")
+                # else:
+                #     print(f"--------xxx-----{my_s},")
 
     #print("Final grouped data keys:", all_vars_grouped_rt.keys())
     return all_vars_grouped_rt, has_any_data
@@ -725,6 +909,20 @@ def get_all_power_transitions_data_for_a_polity(polity_id):
     if my_data:
         #a_data_dic["power_transitions"] = my_data
         a_data_dic["power_transition"] = my_data
+
+    #print(a_data_dic)
+    return a_data_dic
+
+def get_all_instability_data_for_a_polity(polity_id):
+    a_data_dic = {}
+    my_data = Instability_event.objects.filter(
+        polity__id=polity_id,
+        polity__unreliable_instability_events=False
+    ).order_by('year_from')
+
+    if my_data:
+        #a_data_dic["power_transitions"] = my_data
+        a_data_dic["instability_event"] = my_data
 
     #print(a_data_dic)
     return a_data_dic
@@ -842,10 +1040,75 @@ def get_all_power_transitions_data_for_a_polity(polity_id):
 #     print(f"Elapsed time: {elapsed_time} seconds")
 
 #     return contain_dic
+import time
+
+def time_it(func):
+    def wrapper(*args, **kwargs):
+        start = time.time()
+        result = func(*args, **kwargs)
+        end = time.time()
+        print(f"{func.__name__} took {end - start:.2f} seconds to run")
+        return result
+    return wrapper
+
+def give_polity_app_data(my_tag=None):
+    contain_dic = {}
+    freq_dic = {
+        'g': 0,
+        'sc': 0,
+        'wf': 0,
+        'rt': 0,
+        'ec': 0,
+        'hs': 0,
+        'cc': 0,
+        'pt': 0,
+        'instability': 0,
+    }
+
+    # Get polity sets for each app
+    def get_polity_ids(app_label):
+        ids = set()
+        for model in apps.get_app_config(app_label).get_models():
+            if hasattr(model, 'polity_id'):
+                ids.update(model.objects.values_list('polity_id', flat=True))
+        return ids
+
+    polity_ids_by_app = {
+        'g': get_polity_ids('general'),
+        'sc': get_polity_ids('sc'),
+        'wf': get_polity_ids('wf'),
+        'ec': get_polity_ids('ec'),
+        'rt': get_polity_ids('rt'),
+    }
+
+    # Filter base set of polities
+    polity_qs = Polity.objects.filter(polity_tag=my_tag) if my_tag else Polity.objects.all()
+    all_polity_ids = list(polity_qs.values_list('id', flat=True))
+
+    # Bulk fetch related models (only once)
+    hs_ids = set(Human_sacrifice.objects.filter(polity__in=all_polity_ids).values_list('polity_id', flat=True))
+    cc_ids = set(Crisis_consequence.objects.filter(Q(polity__in=all_polity_ids) | Q(other_polity__in=all_polity_ids)).values_list('polity_id', flat=True))
+    pt_ids = set(Power_transition.objects.filter(polity__in=all_polity_ids).values_list('polity_id', flat=True))
+    in_ids = set(Instability_event.objects.filter(polity__in=all_polity_ids,         polity__unreliable_instability_events=False).values_list('polity_id', flat=True))
 
 
+    for polity_id in all_polity_ids:
+        contain_dic[polity_id] = {
+            key: polity_id in polity_ids_by_app[key] for key in ['g', 'sc', 'wf', 'ec', 'rt']
+        }
+        contain_dic[polity_id]['hs'] = polity_id in hs_ids
+        contain_dic[polity_id]['cc'] = polity_id in cc_ids
+        contain_dic[polity_id]['pt'] = polity_id in pt_ids
+        contain_dic[polity_id]['instability'] = polity_id in in_ids
 
-def give_polity_app_data():
+        for key in contain_dic[polity_id]:
+            if contain_dic[polity_id][key]:
+                freq_dic[key] += 1
+
+    return contain_dic, freq_dic
+
+
+def give_polity_app_data_xxx(my_tag=None):
     from django.apps import apps
 
     contain_dic = {}
@@ -854,13 +1117,16 @@ def give_polity_app_data():
             'sc': 0,
             'wf': 0,
             'rt': 0,
+            'ec': 0,
             'hs': 0,
             'cc': 0,
             'pt': 0,
+            'instability': 0,
         }
     unique_polity_ids_general = set()
     unique_polity_ids_sc = set()
     unique_polity_ids_wf = set()
+    unique_polity_ids_ec = set()
     unique_polity_ids_rt = set()
 
 
@@ -868,6 +1134,7 @@ def give_polity_app_data():
     app_models_general = apps.get_app_config('general').get_models()
     app_models_sc = apps.get_app_config('sc').get_models()
     app_models_wf = apps.get_app_config('wf').get_models()
+    app_models_ec = apps.get_app_config('ec').get_models()
     app_models_rt = apps.get_app_config('rt').get_models()
 
 
@@ -885,13 +1152,20 @@ def give_polity_app_data():
         if hasattr(model, 'polity_id'):
             polity_ids_wf = model.objects.values_list('polity_id', flat=True).distinct()
             unique_polity_ids_wf.update(polity_ids_wf)
+    
+    for model in app_models_ec:
+        if hasattr(model, 'polity_id'):
+            polity_ids_ec = model.objects.values_list('polity_id', flat=True).distinct()
+            unique_polity_ids_ec.update(polity_ids_ec)
 
     for model in app_models_rt:
         if hasattr(model, 'polity_id'):
             polity_ids_rt = model.objects.values_list('polity_id', flat=True).distinct()
             unique_polity_ids_rt.update(polity_ids_rt)
-
-    all_polity_ids = Polity.objects.values_list('id', flat=True)
+    if my_tag:
+        all_polity_ids = Polity.objects.filter(polity_tag=my_tag).values_list('id', flat=True)
+    else:
+        all_polity_ids = Polity.objects.values_list('id', flat=True)
     for polity_id in all_polity_ids:
         has_hs =  Human_sacrifice.objects.filter(polity=polity_id).exists()
         if has_hs:
@@ -903,16 +1177,21 @@ def give_polity_app_data():
         has_pt =  Power_transition.objects.filter(polity=polity_id).exists()
         if has_pt:
             freq_dic["pt"] += 1
+        has_in =  Instability_event.objects.filter(polity=polity_id).exists()
+        if has_in:
+            freq_dic["instability"] += 1
 
             
         contain_dic[polity_id] = {
             'g': False,
             'sc': False,
             'wf': False,
+            'ec': False,
             'rt': False,
             'hs': has_hs,
             'cc': has_cc,
             'pt': has_pt,
+            'instability': has_in,
         }
         if polity_id in unique_polity_ids_general:
             contain_dic[polity_id]["g"] = True
@@ -923,9 +1202,13 @@ def give_polity_app_data():
         if polity_id in unique_polity_ids_wf:
             contain_dic[polity_id]["wf"] = True
             freq_dic["wf"] += 1
+        if polity_id in unique_polity_ids_ec:
+            contain_dic[polity_id]["ec"] = True  
+            freq_dic["ec"] += 1   
         if polity_id in unique_polity_ids_rt:
             contain_dic[polity_id]["rt"] = True
             freq_dic["rt"] += 1
+
     #freq_dic["pol_count"] = len(all_polity_ids)
 
     return contain_dic, freq_dic

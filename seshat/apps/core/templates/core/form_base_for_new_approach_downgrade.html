@@ -1,0 +1,459 @@
+{% extends "core/seshat-base.html" %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+<link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
+
+
+
+<style>
+
+    .select2-selection__choice__remove {
+        color: red;
+    }
+
+    .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+        color: darkred;
+        cursor: pointer;
+        display: inline-block;
+        font-weight: bold;
+        margin-right: 20px;
+
+    }
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered li {
+            color:rgb(2, 57, 2);
+            padding-left: 20px;
+    }
+
+
+
+    .select2-container .select2-search--inline {
+        padding-left: -40px;
+    }
+
+    .select2-container--default .select2-search--inline .select2-search__field {
+        background: white;
+        border: none;
+        outline: 0;
+        margin-left:-20px;
+        cursor:text;
+        box-shadow: none;
+        padding-right: 1px;
+        margin-top:10px;
+
+    }
+
+    .select2-results {
+        box-shadow: -1px 8px 8px rgba(78, 28, 23, 0.5),  1px 8px 8px rgba(78, 28, 23, 0.5); 
+    }
+
+    /* Style the dropdown */
+    .select2-container .select2-selection--single {
+      height: 38px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 6px;
+    }
+
+    .select2-container .select2-results__option:hover {
+        background-color: #782823;
+        color: beige;
+      }
+
+
+      .select2-container--default .select2-results__option--highlighted[aria-selected] {
+        background-color: #782823;
+        color: beige;
+      }
+
+      .goodsubmit{
+        background-image: linear-gradient(to right, rgb(246, 127, 127, 0.616),rgb(242, 199, 119, 0.616),rgb(151, 230, 151, 0.616));
+        border:2px solid seagreen;
+      }
+
+      .goodsubmit:hover{
+        font-weight: bold;
+      }
+  
+    /* Style the dropdown arrow */
+    .select2-container .select2-selection__arrow {
+      height: 36px;
+      margin-top: 4px; /* Adjust the margin-top as needed */
+    }
+
+    .form-check-inline {
+        display: flex;
+        flex-direction: row;
+        align-items: center; /* Center vertically */
+        margin-right: 10px; /* Add some spacing between radio buttons */
+    }
+    .form-check-label {
+        display: inline-block;
+        align-items: center;
+        margin-right: 15px; /* Add spacing between radio buttons */
+    }
+    
+    .form-check-label input[type="radio"] {
+        margin-right: 5px; /* Add spacing between radio circle and label */
+    }
+
+
+    /* Hide the up and down arrows */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"] {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f4f9;
+        margin: 0;
+        padding: 0;
+    }
+    
+    .checkboxinput {
+        width: 18px;  /* Increase the width of the checkbox */
+        height: 18px; /* Increase the height of the checkbox */
+        cursor: pointer; /* Change the cursor to indicate interactivity */
+    }
+
+    .tab-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-top: 10px;
+        margin-bottom: 20px;
+    }
+    
+    .tab {
+        margin: 0 2px;
+        padding: 5px 10px;
+        border: 2px solid #ccc;
+        border-radius: 5px;
+        background-color: #e0e0e0;
+        transition: background-color 0.3s ease;
+    }
+    
+    .tab a {
+        text-decoration: none;
+        color: #000;
+        font-weight: bold;
+    }
+    
+    .tab:hover {
+        background-color: #d1d1d1;
+    }
+    
+    .tab.active {
+        background-color: #4CAF50;
+        color: white;
+        border-color: #4CAF50;
+    }
+
+    .tab.done {
+        background-color: #782823;
+        color: lightgray;
+        border-color: #782823;
+    }
+    
+    .tab.waiting {
+        color: gray;
+        border-color: darkgray;
+    }
+
+    .tab.active a {
+        color: white;
+    }
+    
+    .arrow {
+        font-size: 24px;
+        margin: 0 10px;
+        color: #4CAF50;
+    }
+
+    
+    .mainform {
+        background:rgba(255, 235, 205, 0.464); 
+        border: 1px #78292366 solid;
+        border-radius: 5px;
+        box-shadow: 0 6px 6px hsl(0deg 0% 0% / 0.3);
+    }
+    
+    .scrollable-box {
+        width: 100%; /* You can adjust this value */
+        height: 200px; /* Adjust this to set the box height */
+        overflow-y: auto; /* Enables vertical scrolling */
+        overflow-x: hidden; /* Hides horizontal overflow */
+        border: 1px solid #ddd; /* Optional: Adds a border for aesthetics */
+        padding: 10px; /* Optional: Adds some padding inside the box */
+        background-color: #f9f9f9; /* Optional: Sets background color */
+        border-radius: 5px; /* Optional: Rounds the box corners */
+    }
+
+    
+</style>
+<!-- form-row and form-group etc are removed in Bootstrap 5 -->
+<div class="container mt-1">
+
+
+    <div class="row d-flex mt-3">
+        <div class="col-md-3">
+            {% if db_section_mapper %}
+
+            <h5 class="p-2 m-0" style="border-top-left-radius:5px; border-top-right-radius:5px; background:#84eab3; border-bottom:3px solid #27a567; font-family: 'Roboto Mono', monospace;"> {{db_section_mapper}}
+            </h5>
+            {% endif %}
+
+            {% if var_section %}
+            <h5 class="p-2 m-0 fw-normal" style="background:#aaf0c9;">{{var_section}} </h5>
+            {% endif %}
+
+            {% if var_subsection %}
+
+            <h6 class="p-2 m-0" style="background:#cbf5dd">
+               {{var_subsection}}
+
+            </h6>
+            {% endif %}
+
+            {% if myvar == 'Polity Preceding Entity' %}
+            <h4><span >Polity Succession</span></h4>
+
+            {% else %}
+
+            <h4 class="fw-bold pt-2"><span >{{ myvar }}</span></h4>
+            {% endif %}
+
+            {% autoescape off %}
+            <small class="text-dark" style="text-align: justify;">{{my_exp}}</small>
+            {% endautoescape %}
+
+        </div>
+        <div class="col-md-9 border-dark mainform mb-4"> 
+            <form id="regForm" action="" method="post" >
+                {% csrf_token %}
+                <legend>
+        
+                </legend>
+                {% if messages %}
+                <ul class="messages mt-3">
+                    {% for message in messages %}
+                    <div class="container-fluid p-0">
+                        <div class="alert {{ message.tags }} alert-dismissible" role="alert" >
+                            <i class="fa-solid fa-circle-info"></i> Thank you <b>{{ user }}</b>. {{ message }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if form.non_field_errors %}
+                    {% for error in form.non_field_errors %}
+                    <div class="container-fluid p-0">
+                      <div class="text-danger" role="alert" >
+                        <i class="fa-solid fa-triangle-exclamation"></i>  {{ error }}
+                      </div>
+                    </div>
+                    {% endfor %}
+                    <hr> 
+                    {% endif %}
+                </ul>
+                <hr class="bg-colorful">
+                {% endif %}
+                <div class="row pt-2 ps-2">
+                    <div class="col-sm-12 row">
+                        {% if myvar == 'Polity Preceding Entity' %}
+        
+                        {% elif myvar == 'Polity Duration' or myvar == 'Polity Peak Years' %}
+                        <div class="col-sm-6 pb-2">
+                            {{ form.polity|as_crispy_field }}
+                        </div>
+                        <div class="col-sm-6 pb-2">
+                        </div>
+                        {% elif myvar == 'Power Transition' %}
+                        <div class="col-sm-8 pb-0">
+                            {{ form.polity|as_crispy_field }}
+                        </div>
+                        <div class="col-sm-4 pb-0">
+                            {{ form.year_to|as_crispy_field }}
+                        </div>
+                        {% else %}
+        
+                        <div class="col-sm-6 pb-0">
+                            {{ form.polity|as_crispy_field }}
+                        </div>
+        
+                        <div class="col-sm-3 pb-0">
+                            {{ form.year_from|as_crispy_field }}
+                          </div>
+                          <div class="col-sm-3 pb-0">
+                            {{ form.year_to|as_crispy_field }}
+                          </div>
+                          {% endif %}
+
+                          <div class="col-sm-12">
+
+                            {% if form.instance.pk %}
+                                {% if form.instance.seshat_experts_list %}
+                                <div class="p-2 mb-3" style="background: #daf1de;  border-radius:10px;">
+                                    <div class="fs-6" style="font-family: Roboto Mono; color:#163832;"> <i class="fa-regular fa-square-check fa-lg"></i>  This record has been <b>Expert Reviewed</b> by:
+              
+                                </div>
+        
+                                </div>
+                
+
+                                {% else %}
+                                <div class="p-2 mb-3" style="background: #ffdddd; border-radius:10px;">
+                                    <div class="fs-6" style="font-family: Roboto Mono; color:#800000;">
+                                        <i class="fa-regular fa-circle-xmark fa-lg"></i> This record has <b><u> not</u> been Expert Reviewed yet</b>.
+                                    </div>
+                                </div>
+
+                                {% endif %}
+                            {% endif %}
+ 
+                        </div>
+
+                          {% block extra_vars %}
+                          {% endblock extra_vars %}
+          
+        
+                          <div class="col-sm-12" style="display:none">
+                            {{ form.description }}
+                          </div>
+        
+                          <div class="col-sm-2 pb-0 pt-4" style="align-items: end;">
+                            {{ form.is_disputed|as_crispy_field }}
+                            {{ form.is_uncertain|as_crispy_field }}
+                        </div>
+        
+                        <div class="col-sm-4 pe-0 pt-4">
+                            <span class="form-check pb-4">
+                                {% for radio in form.tag %}
+                                    <label class="pb-1 pe-0 h6 form-check-label" for="{{ radio.id_for_label }}">
+                                        {{ radio.tag }}
+                                        <span class="badge" 
+                                            {% if radio.choice_label == 'Confident' %}
+                                            style=" font-family: Roboto Mono; color:#163832; font-optical-sizing: auto; font-weight: 700; background:#bee3ba; width: 100px;"
+                                            {% elif radio.choice_label == 'Inferred' %}
+                                            style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#add8e6; color:#324366; width: 100px;"  
+                                            {% elif radio.choice_label == 'Suspected' %}
+                                            style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#edd0e7; color:#8f2d56; width: 100px;"
+                                            {% elif radio.choice_label == 'Undecided' %}
+                                            style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background: #d4d4d4; color:#272729; width: 100px;"  
+                                            {% endif %}
+                                        >  
+                                            {{ radio.choice_label }}
+                                        </span>
+                                    </label>
+        
+        
+                                {% endfor %}
+                            </span>
+                    </div>
+                    <div class="col-sm-6 pt-2" style="border: 1px solid #368f7a; border-top: 10px solid #368f7a; color: #368f7a; border-radius:10px">
+        
+                        {% if request.user.is_authenticated and 'core.add_capital' in request.user.get_all_permissions %}
+                        {{ form.suggested_expert|as_crispy_field }}
+                        <small>These Seshat Experts will get Notifications to review the inserted record.</small>
+                    
+                        {% else %}
+                        {{ form.expert_reviewed_by_me|as_crispy_field }}
+                    
+                        {% endif %}
+                    
+        
+                    </div>
+                    <div class="col-sm-12 pe-0">
+
+                        {% if object.comment %}
+                            <b>Description (NEW):</b> <br>
+                            {% autoescape off %}
+                            <div class="scrollable-box">
+                                {{object.comment}}
+                            </div>
+                            {% endautoescape %}
+
+                        {% else %}
+                            {{ form.description|as_crispy_field }}
+                        {% endif %}
+                     </div>
+
+        
+                    </div>
+                    <div class="col-sm-6 mb-1 pb-3 d-grid mx-auto ">
+                        <button type="submit" name="action" value="redirect_one" class="btn py-2 my-auto btn-block goodsubmit" style="font-family: 'Roboto Mono', monospace;">
+                            Submit
+ 
+                        </button>
+                    </div>
+                    <div class="col-sm-2 mb-1 pb-3 d-grid mx-auto">
+                        {% block delete_button %}
+                        {% endblock delete_button %}
+                    </div>
+        
+        
+        
+                          <!-- Here come the extra vars -->
+        
+                </div>
+
+
+
+        
+                <div class="row">
+                    {% if request.user.is_authenticated and 'core.add_capital' in request.user.get_all_permissions%}
+                    <div class="col-md-12 py-3 ps-4">
+                        <div class="mb-2">
+                            <i class="fas fa-user-check"></i> You are a Seshat Researcher; you can insert a new Record to the Database.
+                        </div> 
+                        <div  class="mb-2" style="display: none;">
+                            {{ form.finalized|as_crispy_field }}
+                        </div>               
+                    </div>
+                    {% else %}
+                    <div class="col-md-12 py-3 ps-4">
+                        <input type="checkbox" id="seshatexpert" name="vehicle2" value="Car" onclick="return false">
+                        <label for="seshatexpert"> You are not an authorized Seshat Researcher.</label>
+                    </div>
+                    {% endif %}
+        
+                </div>
+        
+                <!-- {% if form.errors %}
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <div class="text-danger"><h3> {{ error }} </h3></div>
+                    {% endfor %}
+                {% endfor %}
+                {% endif %} -->
+                  </form>
+        </div> 
+
+    </div> 
+
+</div>
+
+<script>
+    $(document).ready(function() {
+        // Initialize Select2 with an empty dataset
+        $('.js-example-basic-single').select2();
+    });    
+
+    $(document).ready(function() {
+        $('.js-example-basic-multiple').select2({
+            allowClear: true,
+        });
+    });
+    
+    var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'))
+    var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+    return new bootstrap.Popover(popoverTriggerEl)
+    })
+
+
+</script>
+{% endblock %}

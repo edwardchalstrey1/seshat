@@ -12,36 +12,39 @@ from django.contrib.admin.widgets import FilteredSelectMultiple
 
 from django.template.defaulttags import register
 
-commonlabels = {
-    'year_from': 'Start Year',
-    'year_to': 'End Year',
-    'tag': 'Confidence Level',
-    "is_disputed" : "&nbsp; <b> There is a Dispute? </b>",
-    "is_uncertain" : "&nbsp; <b> There is Uncertainty? </b>",
+from seshat.apps.general.forms import commonlabels, commonfields, commonwidgets, ExpertReviewedForm
+from seshat.apps.accounts.models import Seshat_Expert
 
-    "expert_reviewed" : "&nbsp; Expert Checked?",
-    "drb_reviewed" : "&nbsp; Data Review Board Reviewed?",
-    'citations': 'Add one or more Citations',
-    'finalized': 'This piece of data is verified.',
-}
+# commonlabels = {
+#     'year_from': 'Start Year',
+#     'year_to': 'End Year',
+#     'tag': 'Confidence Level',
+#     "is_disputed" : "&nbsp; <b>Dispute? </b>",
+#     "is_uncertain" : "&nbsp; <b>Uncertainty? </b>",
 
-commonfields = ['polity', 'year_from', 'year_to',
-                'description', 'tag', 'is_disputed', 'is_uncertain', 'expert_reviewed', 'drb_reviewed', 'finalized', 'citations']
+#     "expert_reviewed" : "&nbsp; Expert Checked?",
+#     "drb_reviewed" : "&nbsp; Data Review Board Reviewed?",
+#     'citations': 'Add one or more Citations',
+#     'finalized': 'This piece of data is verified.',
+# }
 
-commonwidgets = {
-    'polity': forms.Select(attrs={'class': 'form-control  mb-1 js-example-basic-single', 'id': 'id_polity', 'name': 'polity'}),    'year_from': forms.NumberInput(attrs={'class': 'form-control  mb-3',}),
-    'year_to': forms.NumberInput(attrs={'class': 'form-control  mb-3', }),
-    'description': Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 140px', 'placeholder':'Add a meaningful description (optional)'}),
-    'citations': forms.SelectMultiple(attrs={'class': 'form-control mb-3 js-states js-example-basic-multiple', 'text':'citations[]' , 'style': 'height: 340px', 'multiple': 'multiple'}),
-    'tag': forms.RadioSelect(),
-    "is_disputed" : forms.CheckboxInput(attrs={'class': 'mb-3', }),
-    "is_uncertain" : forms.CheckboxInput(attrs={'class': 'mb-3', }),
-    "expert_reviewed" : forms.CheckboxInput(attrs={'class': 'mb-3', }),
-    "drb_reviewed" : forms.CheckboxInput(attrs={'class': 'mb-3', }),
-    'finalized': forms.CheckboxInput(attrs={'class': 'mb-3', 'checked': True, }),
-}
+# commonfields = ['polity', 'year_from', 'year_to',
+#                 'description', 'tag', 'is_disputed', 'is_uncertain', 'expert_reviewed', 'drb_reviewed', 'finalized', 'citations']
 
-class Long_wallForm(forms.ModelForm):
+# commonwidgets = {
+#     'polity': forms.Select(attrs={'class': 'form-control  mb-1 js-example-basic-single', 'id': 'id_polity', 'name': 'polity'}),    'year_from': forms.NumberInput(attrs={'class': 'form-control  mb-3',}),
+#     'year_to': forms.NumberInput(attrs={'class': 'form-control  mb-3', }),
+#     'description': Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 140px', 'placeholder':'Add a meaningful description (optional)'}),
+#     'citations': forms.SelectMultiple(attrs={'class': 'form-control mb-3 js-states js-example-basic-multiple', 'text':'citations[]' , 'style': 'height: 340px', 'multiple': 'multiple'}),
+#     'tag': forms.RadioSelect(),
+#     "is_disputed" : forms.CheckboxInput(attrs={'class': 'mb-3', }),
+#     "is_uncertain" : forms.CheckboxInput(attrs={'class': 'mb-3', }),
+#     "expert_reviewed" : forms.CheckboxInput(attrs={'class': 'mb-3', }),
+#     "drb_reviewed" : forms.CheckboxInput(attrs={'class': 'mb-3', }),
+#     'finalized': forms.CheckboxInput(attrs={'class': 'mb-3', 'checked': True, }),
+# }
+
+class Long_wallForm(ExpertReviewedForm):
     """
     
     """
@@ -60,7 +63,7 @@ class Long_wallForm(forms.ModelForm):
         widgets['long_wall_to'] = forms.NumberInput(attrs={'class': 'form-control  mb-3', })
 
 
-class CopperForm(forms.ModelForm):
+class CopperForm(ExpertReviewedForm):
     """
     
     """
@@ -74,10 +77,10 @@ class CopperForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['copper'] = forms.RadioSelect()
+        widgets['copper'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class BronzeForm(forms.ModelForm):
+class BronzeForm(ExpertReviewedForm):
     """
     
     """
@@ -91,10 +94,10 @@ class BronzeForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['bronze'] = forms.RadioSelect()
+        widgets['bronze'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class IronForm(forms.ModelForm):
+class IronForm(ExpertReviewedForm):
     """
     
     """
@@ -108,10 +111,10 @@ class IronForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['iron'] = forms.RadioSelect()
+        widgets['iron'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class SteelForm(forms.ModelForm):
+class SteelForm(ExpertReviewedForm):
     """
     
     """
@@ -125,10 +128,10 @@ class SteelForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['steel'] = forms.RadioSelect()
+        widgets['steel'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class JavelinForm(forms.ModelForm):
+class JavelinForm(ExpertReviewedForm):
     """
     
     """
@@ -142,10 +145,10 @@ class JavelinForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['javelin'] = forms.RadioSelect()
+        widgets['javelin'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class AtlatlForm(forms.ModelForm):
+class AtlatlForm(ExpertReviewedForm):
     """
     
     """
@@ -159,10 +162,10 @@ class AtlatlForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['atlatl'] = forms.RadioSelect()
+        widgets['atlatl'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class SlingForm(forms.ModelForm):
+class SlingForm(ExpertReviewedForm):
     """
     
     """
@@ -176,10 +179,10 @@ class SlingForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['sling'] = forms.RadioSelect()
+        widgets['sling'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Self_bowForm(forms.ModelForm):
+class Self_bowForm(ExpertReviewedForm):
     """
     
     """
@@ -193,10 +196,10 @@ class Self_bowForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['self_bow'] = forms.RadioSelect()
+        widgets['self_bow'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Composite_bowForm(forms.ModelForm):
+class Composite_bowForm(ExpertReviewedForm):
     """
     
     """
@@ -210,10 +213,10 @@ class Composite_bowForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['composite_bow'] = forms.RadioSelect()
+        widgets['composite_bow'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class CrossbowForm(forms.ModelForm):
+class CrossbowForm(ExpertReviewedForm):
     """
     
     """
@@ -227,10 +230,10 @@ class CrossbowForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['crossbow'] = forms.RadioSelect()
+        widgets['crossbow'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Tension_siege_engineForm(forms.ModelForm):
+class Tension_siege_engineForm(ExpertReviewedForm):
     """
     
     """
@@ -244,10 +247,10 @@ class Tension_siege_engineForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['tension_siege_engine'] = forms.RadioSelect()
+        widgets['tension_siege_engine'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Sling_siege_engineForm(forms.ModelForm):
+class Sling_siege_engineForm(ExpertReviewedForm):
     """
     
     """
@@ -261,10 +264,10 @@ class Sling_siege_engineForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['sling_siege_engine'] = forms.RadioSelect()
+        widgets['sling_siege_engine'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Gunpowder_siege_artilleryForm(forms.ModelForm):
+class Gunpowder_siege_artilleryForm(ExpertReviewedForm):
     """
     
     """
@@ -278,10 +281,10 @@ class Gunpowder_siege_artilleryForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['gunpowder_siege_artillery'] = forms.RadioSelect()
+        widgets['gunpowder_siege_artillery'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Handheld_firearmForm(forms.ModelForm):
+class Handheld_firearmForm(ExpertReviewedForm):
     """
     
     """
@@ -295,10 +298,10 @@ class Handheld_firearmForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['handheld_firearm'] = forms.RadioSelect()
+        widgets['handheld_firearm'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class War_clubForm(forms.ModelForm):
+class War_clubForm(ExpertReviewedForm):
     """
     
     """
@@ -312,10 +315,10 @@ class War_clubForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['war_club'] = forms.RadioSelect()
+        widgets['war_club'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Battle_axeForm(forms.ModelForm):
+class Battle_axeForm(ExpertReviewedForm):
     """
     
     """
@@ -329,10 +332,10 @@ class Battle_axeForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['battle_axe'] = forms.RadioSelect()
+        widgets['battle_axe'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class DaggerForm(forms.ModelForm):
+class DaggerForm(ExpertReviewedForm):
     """
     
     """
@@ -346,10 +349,10 @@ class DaggerForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['dagger'] = forms.RadioSelect()
+        widgets['dagger'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class SwordForm(forms.ModelForm):
+class SwordForm(ExpertReviewedForm):
     """
     
     """
@@ -363,10 +366,10 @@ class SwordForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['sword'] = forms.RadioSelect()
+        widgets['sword'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class SpearForm(forms.ModelForm):
+class SpearForm(ExpertReviewedForm):
     """
     
     """
@@ -380,10 +383,10 @@ class SpearForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['spear'] = forms.RadioSelect()
+        widgets['spear'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class PolearmForm(forms.ModelForm):
+class PolearmForm(ExpertReviewedForm):
     """
     
     """
@@ -397,10 +400,10 @@ class PolearmForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['polearm'] = forms.RadioSelect()
+        widgets['polearm'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class DogForm(forms.ModelForm):
+class DogForm(ExpertReviewedForm):
     """
     
     """
@@ -414,10 +417,10 @@ class DogForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['dog'] = forms.RadioSelect()
+        widgets['dog'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class DonkeyForm(forms.ModelForm):
+class DonkeyForm(ExpertReviewedForm):
     """
     
     """
@@ -431,10 +434,10 @@ class DonkeyForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['donkey'] = forms.RadioSelect()
+        widgets['donkey'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class HorseForm(forms.ModelForm):
+class HorseForm(ExpertReviewedForm):
     """
     
     """
@@ -448,10 +451,10 @@ class HorseForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['horse'] = forms.RadioSelect()
+        widgets['horse'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class CamelForm(forms.ModelForm):
+class CamelForm(ExpertReviewedForm):
     """
     
     """
@@ -465,10 +468,10 @@ class CamelForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['camel'] = forms.RadioSelect()
+        widgets['camel'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class ElephantForm(forms.ModelForm):
+class ElephantForm(ExpertReviewedForm):
     """
     
     """
@@ -482,10 +485,10 @@ class ElephantForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['elephant'] = forms.RadioSelect()
+        widgets['elephant'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Wood_bark_etcForm(forms.ModelForm):
+class Wood_bark_etcForm(ExpertReviewedForm):
     """
     
     """
@@ -499,10 +502,10 @@ class Wood_bark_etcForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['wood_bark_etc'] = forms.RadioSelect()
+        widgets['wood_bark_etc'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Leather_clothForm(forms.ModelForm):
+class Leather_clothForm(ExpertReviewedForm):
     """
     
     """
@@ -516,10 +519,10 @@ class Leather_clothForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['leather_cloth'] = forms.RadioSelect()
+        widgets['leather_cloth'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class ShieldForm(forms.ModelForm):
+class ShieldForm(ExpertReviewedForm):
     """
     
     """
@@ -533,10 +536,10 @@ class ShieldForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['shield'] = forms.RadioSelect()
+        widgets['shield'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class HelmetForm(forms.ModelForm):
+class HelmetForm(ExpertReviewedForm):
     """
     
     """
@@ -550,10 +553,10 @@ class HelmetForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['helmet'] = forms.RadioSelect()
+        widgets['helmet'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class BreastplateForm(forms.ModelForm):
+class BreastplateForm(ExpertReviewedForm):
     """
     
     """
@@ -567,10 +570,10 @@ class BreastplateForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['breastplate'] = forms.RadioSelect()
+        widgets['breastplate'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Limb_protectionForm(forms.ModelForm):
+class Limb_protectionForm(ExpertReviewedForm):
     """
     
     """
@@ -584,10 +587,10 @@ class Limb_protectionForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['limb_protection'] = forms.RadioSelect()
+        widgets['limb_protection'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Scaled_armorForm(forms.ModelForm):
+class Scaled_armorForm(ExpertReviewedForm):
     """
     
     """
@@ -601,10 +604,10 @@ class Scaled_armorForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['scaled_armor'] = forms.RadioSelect()
+        widgets['scaled_armor'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Laminar_armorForm(forms.ModelForm):
+class Laminar_armorForm(ExpertReviewedForm):
     """
     
     """
@@ -618,10 +621,10 @@ class Laminar_armorForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['laminar_armor'] = forms.RadioSelect()
+        widgets['laminar_armor'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Plate_armorForm(forms.ModelForm):
+class Plate_armorForm(ExpertReviewedForm):
     """
     
     """
@@ -635,10 +638,10 @@ class Plate_armorForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['plate_armor'] = forms.RadioSelect()
+        widgets['plate_armor'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Small_vessels_canoes_etcForm(forms.ModelForm):
+class Small_vessels_canoes_etcForm(ExpertReviewedForm):
     """
     
     """
@@ -652,10 +655,10 @@ class Small_vessels_canoes_etcForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['small_vessels_canoes_etc'] = forms.RadioSelect()
+        widgets['small_vessels_canoes_etc'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Merchant_ships_pressed_into_serviceForm(forms.ModelForm):
+class Merchant_ships_pressed_into_serviceForm(ExpertReviewedForm):
     """
     
     """
@@ -669,10 +672,10 @@ class Merchant_ships_pressed_into_serviceForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['merchant_ships_pressed_into_service'] = forms.RadioSelect()
+        widgets['merchant_ships_pressed_into_service'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Specialized_military_vesselForm(forms.ModelForm):
+class Specialized_military_vesselForm(ExpertReviewedForm):
     """
     
     """
@@ -686,10 +689,10 @@ class Specialized_military_vesselForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['specialized_military_vessel'] = forms.RadioSelect()
+        widgets['specialized_military_vessel'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Settlements_in_a_defensive_positionForm(forms.ModelForm):
+class Settlements_in_a_defensive_positionForm(ExpertReviewedForm):
     """
     
     """
@@ -703,10 +706,10 @@ class Settlements_in_a_defensive_positionForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['settlements_in_a_defensive_position'] = forms.RadioSelect()
+        widgets['settlements_in_a_defensive_position'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Wooden_palisadeForm(forms.ModelForm):
+class Wooden_palisadeForm(ExpertReviewedForm):
     """
     
     """
@@ -720,10 +723,10 @@ class Wooden_palisadeForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['wooden_palisade'] = forms.RadioSelect()
+        widgets['wooden_palisade'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Earth_rampartForm(forms.ModelForm):
+class Earth_rampartForm(ExpertReviewedForm):
     """
     
     """
@@ -737,10 +740,10 @@ class Earth_rampartForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['earth_rampart'] = forms.RadioSelect()
+        widgets['earth_rampart'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class DitchForm(forms.ModelForm):
+class DitchForm(ExpertReviewedForm):
     """
     
     """
@@ -754,10 +757,10 @@ class DitchForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['ditch'] = forms.RadioSelect()
+        widgets['ditch'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class MoatForm(forms.ModelForm):
+class MoatForm(ExpertReviewedForm):
     """
     
     """
@@ -771,10 +774,10 @@ class MoatForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['moat'] = forms.RadioSelect()
+        widgets['moat'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Stone_walls_non_mortaredForm(forms.ModelForm):
+class Stone_walls_non_mortaredForm(ExpertReviewedForm):
     """
     
     """
@@ -788,10 +791,10 @@ class Stone_walls_non_mortaredForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['stone_walls_non_mortared'] = forms.RadioSelect()
+        widgets['stone_walls_non_mortared'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Stone_walls_mortaredForm(forms.ModelForm):
+class Stone_walls_mortaredForm(ExpertReviewedForm):
     """
     
     """
@@ -805,10 +808,10 @@ class Stone_walls_mortaredForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['stone_walls_mortared'] = forms.RadioSelect()
+        widgets['stone_walls_mortared'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Fortified_campForm(forms.ModelForm):
+class Fortified_campForm(ExpertReviewedForm):
     """
     
     """
@@ -822,10 +825,10 @@ class Fortified_campForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['fortified_camp'] = forms.RadioSelect()
+        widgets['fortified_camp'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Complex_fortificationForm(forms.ModelForm):
+class Complex_fortificationForm(ExpertReviewedForm):
     """
     
     """
@@ -839,10 +842,10 @@ class Complex_fortificationForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['complex_fortification'] = forms.RadioSelect()
+        widgets['complex_fortification'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class Modern_fortificationForm(forms.ModelForm):
+class Modern_fortificationForm(ExpertReviewedForm):
     """
     
     """
@@ -856,10 +859,10 @@ class Modern_fortificationForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['modern_fortification'] = forms.RadioSelect()
+        widgets['modern_fortification'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         
 
-class ChainmailForm(forms.ModelForm):
+class ChainmailForm(ExpertReviewedForm):
     """
     
     """
@@ -873,5 +876,5 @@ class ChainmailForm(forms.ModelForm):
         labels = commonlabels
         
         widgets = dict(commonwidgets)
-        widgets['chainmail'] = forms.RadioSelect()
+        widgets['chainmail'] = forms.Select(attrs={'class': 'form-control  mb-3', })
         

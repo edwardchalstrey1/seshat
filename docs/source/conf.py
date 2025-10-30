@@ -16,7 +16,6 @@ import sys
 sys.path.insert(0, os.path.abspath('../..'))
 os.environ['DJANGO_SETTINGS_MODULE'] = 'seshat.settings.base'
 
-import sphinx_rtd_theme
 
 import seshat
 
@@ -24,8 +23,8 @@ import seshat
 # -- Project information -----------------------------------------------------
 
 project = 'Seshat'
-copyright = '2024, Majid Benam'
-author = 'Majid Benam'
+copyright = '2024, Seshat: Global History Databank'
+author = 'Ed Chalstrey, Kalle Westerling, Majid Benam'
 
 release = seshat.__version__
 
@@ -36,7 +35,6 @@ extensions = [
     "sphinx.ext.autodoc",
     "sphinx.ext.autosummary",
     "sphinx.ext.doctest",
-    # "sphinx_rtd_theme",
     "myst_parser",
     "autoapi.extension",
     "sphinx_copybutton",
@@ -45,6 +43,7 @@ extensions = [
     "sphinx.ext.todo",
     "sphinx_togglebutton",
     "sphinx_tabs.tabs",
+    "sphinx_rtd_theme"
 ]
 
 templates_path = ["_templates"]
@@ -105,14 +104,14 @@ todo_include_todos = False
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
-html_theme = "sphinx_book_theme"
-
-# html_theme_path = [sphinx_rtd_theme.get_html_theme_path()]
+html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]
-
 html_theme_options = {
     "use_download_button": True,
 }
+html_css_files = [
+    'custom.css',
+]
 
 # -- copybutton settings ----
 

@@ -1,4 +1,4 @@
-from seshat.utils.utils import adder, dic_of_all_vars, list_of_all_Polities, dic_of_all_vars_in_sections, dic_of_all_vars_with_varhier
+from seshat.utils.utils import dic_of_all_vars, list_of_all_Polities, dic_of_all_vars_in_sections, dic_of_all_vars_with_varhier
 from django.db.models.base import Model
 # from django.http.response import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404, HttpResponse
@@ -13,6 +13,7 @@ from django.views.generic.edit import CreateView, UpdateView, DeleteView
 from django.http import HttpResponseRedirect, response, JsonResponse, HttpResponseForbidden
 from ..core.models import Citation, Reference, Polity, Section, Subsection, Country, Variablehierarchy
 
+from ..crisisdb.models import Human_sacrifice
 # from .mycodes import *
 from django.conf import settings
 
@@ -55,6 +56,183 @@ def rtvars(request):
         HttpResponse: The response object that contains the rendered RT variables page.
     """
     app_name = 'rt'  # Replace with your app name
+    #models_1 = apps.get_app_config(app_name).get_models()
+    models_1 = list(apps.get_app_config(app_name).get_models())
+    models_1.append(Human_sacrifice)
+
+    unique_politys = set()
+    number_of_all_rows = 0
+    number_of_variables = 0
+
+    #all_human_sacrifice_data = Human_sacrifice.objects.all()
+    all_vars_grouped = {}
+    all_vars_types = {}
+
+
+    all_sect_download_links = {}
+
+    for model in models_1:
+        model_name = model.__name__
+        if model_name == "Ra":
+            continue
+        s_value = str(model().subsection())
+        ss_value = str(model().sub_subsection())
+
+        better_name = "download_csv_" + s_value.replace("-", "_").replace(" ", "_").replace(":", "").lower()
+        all_sect_download_links[s_value] = better_name
+        if s_value not in all_vars_grouped:
+            all_vars_grouped[s_value] = {}
+            if ss_value:
+                all_vars_grouped[s_value][ss_value] = []
+            else:
+                all_vars_grouped[s_value]["None"] = []
+        else:
+            if ss_value:
+                all_vars_grouped[s_value][ss_value] = []
+            else:
+                all_vars_grouped[s_value]["None"] = []
+
+    models = list(apps.get_app_config(app_name).get_models())
+    models.append(Human_sacrifice)
+    for model in models:
+        model_name = model.__name__
+        if model_name == "Ra":
+            continue
+
+
+        subsection_value = str(model().subsection())
+        sub_subsection_value = str(model().sub_subsection())
+        count = model.objects.count()
+        pols_count = Polity.objects.count()
+        number_of_all_rows += count
+        #model_title = model_name.replace("_", " ").title()
+        model_title = swapped_dict[model_name]
+        model_create = model_name.lower() + "-create"
+        model_download = model_name.lower() + "-download"
+        model_metadownload = model_name.lower() + "-metadownload"
+        model_all = model_name.lower() + "s_all"
+        model_s = model_name.lower() + "s"
+
+        queryset = model.objects.exclude(polity_id__isnull=True)
+        filtered_queryset_pres = 0
+        filtered_queryset_abs = 0
+        filtered_queryset_unk = 0
+        filtered_queryset_sus_unk = 0
+        filtered_queryset_unc = 0
+        filtered_queryset_trans = 0
+
+        politys = queryset.values_list('polity', flat=True).distinct()
+        unique_politys.update(politys)
+        polities_for_this_var = len(set(politys))
+
+
+        if model_name.lower() in ['official_religion', 'widespread_religion', 'elites_religion', 'gov_vio_freq_rel_grp', 'soc_vio_freq_rel_grp']:
+            var_type="TEXT+"
+
+            for obj in queryset:
+                if obj.show_value() == 'never (absent)':
+                    filtered_queryset_abs +=1
+                elif obj.show_value() == "unknown" and obj.tag == "TRS":
+                    filtered_queryset_unk +=1
+                elif obj.show_value() == "unknown" and obj.tag == "SSP":
+                    filtered_queryset_sus_unk +=1
+                elif obj.show_value() == 'uncoded' or obj.tag == "UND":
+                    filtered_queryset_unc +=1
+                elif obj.show_value() != ' - ':
+                    filtered_queryset_pres +=1
+
+            dif_count = pols_count - polities_for_this_var
+            number_of_variables += 1
+
+            to_be_appended = [
+                model_title, # v.0
+                model_s,
+                model_create,
+                model_download,
+                model_metadownload,
+                model_all,          # v.5
+                count,
+                polities_for_this_var,
+                var_type,
+                filtered_queryset_pres,
+                filtered_queryset_abs,      # v.10
+                filtered_queryset_sus_unk,     
+                filtered_queryset_unk,
+                filtered_queryset_unc,       # v.13
+                pols_count,
+                dif_count,
+                0, #filtered_queryset_trans,
+                'Properly Coded',
+                ]
+
+        else:
+            var_type="A/P/U/~"
+
+            for obj in queryset:
+                if obj.show_value() == 'Present':
+                    filtered_queryset_pres +=1
+                if obj.show_value() == 'Absent':
+                    filtered_queryset_abs +=1
+                if obj.show_value() == "Unknown" and obj.tag == "TRS":
+                    filtered_queryset_unk +=1
+                if obj.show_value() == "Unknown" and obj.tag == "SSP":
+                    filtered_queryset_sus_unk +=1
+                if obj.show_value() == 'Uncoded' or obj.tag == "UND":
+                    filtered_queryset_unc +=1
+                if obj.show_value() == 'Transitional (Present -> Absent)' or obj.show_value() == 'Transitional (Absent -> Present)':
+                    filtered_queryset_trans +=1
+
+            dif_count = pols_count - polities_for_this_var
+            number_of_variables += 1
+
+            to_be_appended = [
+                model_title, # v.0
+                model_s,
+                model_create,
+                model_download,
+                model_metadownload,
+                model_all,          # v.5
+                count,
+                polities_for_this_var,
+                var_type,
+                filtered_queryset_pres,
+                filtered_queryset_abs,      # v.10
+                filtered_queryset_sus_unk,     
+                filtered_queryset_unk,
+                filtered_queryset_unc,       # v.13
+                pols_count,
+                dif_count,
+                filtered_queryset_trans,
+                'Present'
+                ]
+
+
+        all_vars_types[model_name.lower()] = (var_type, subsection_value, sub_subsection_value)
+
+        if sub_subsection_value:
+            all_vars_grouped[subsection_value][sub_subsection_value].append(to_be_appended)
+        else:
+            all_vars_grouped[subsection_value]["None"].append(to_be_appended)
+
+
+    context = {}
+    context["all_vars_grouped"] = all_vars_grouped
+    context["all_sect_download_links"] = all_sect_download_links
+    context["all_polities"] = len(unique_politys)
+    context["number_of_all_rows"] = number_of_all_rows
+    #print('----------------')
+    #print(all_vars_types)
+    #print('-----------------')
+    context["number_of_variables"] = number_of_variables
+
+    return render(request, 'rt/rtvars.html', context=context)
+
+
+
+
+def rtvarsold(request):
+
+    app_name = 'rt'  # Replace with your app name
     models_1 = apps.get_app_config(app_name).get_models()
 
     unique_politys = set()
@@ -95,7 +273,7 @@ def rtvars(request):
         sub_subsection_value = str(model().sub_subsection())
         count = model.objects.count()
         number_of_all_rows += count
-        model_title = model_name.replace("_", " ").title()
+        #model_title = model_name.replace("_", " ").title()
         model_title = swapped_dict[model_name]
         model_create = model_name.lower() + "-create"
         model_download = model_name.lower() + "-download"
@@ -103,7 +281,7 @@ def rtvars(request):
         model_all = model_name.lower() + "s_all"
         model_s = model_name.lower() + "s"
 
-        queryset = model.objects.all()
+        queryset = model.objects.exclude(polity_id__isnull=True)
         politys = queryset.values_list('polity', flat=True).distinct()
         unique_politys.update(politys)
         number_of_variables += 1
@@ -174,6 +352,8 @@ def dynamic_detail_view(request, pk, model_class, myvar, var_name_display):
         HttpResponse: The response object that contains the rendered detail page.
     """
     # Retrieve the object for the given model class
+    #import time
+    #start_time = time.time()
     obj = get_object_or_404(model_class, pk=pk)
     form_inline_new = SeshatCommentPartForm2(request.POST)
 
@@ -185,7 +365,10 @@ def dynamic_detail_view(request, pk, model_class, myvar, var_name_display):
         'see_all_url': myvar+"s_all",
         'letsdo': 'Let us do it!!!',
         'form': form_inline_new,
+        'db_section': 'rt',
     }
+    #end_time = time.time()
+    #print('elapsed_time RT', end_time-start_time)
 
     return render(request, 'rt/rt_detail.html', context)
 
@@ -258,11 +441,7 @@ def dynamic_create_view(request, form_class, x_name, myvar, my_exp, var_section,
             'var_section': var_section,
             'var_subsection': var_subsection,
         }
-
-
-
-
-
+    
     # context = {
     #         'form': my_form,
     #         'object': object,
@@ -280,7 +459,7 @@ def dynamic_create_view(request, form_class, x_name, myvar, my_exp, var_section,
 @login_required
 @permission_required('core.add_capital', raise_exception=True)
 @user_passes_test(has_add_capital_permission, login_url='permission_denied')
-def dynamic_update_view(request, object_id, form_class, model_class, x_name, myvar, my_exp, var_section, var_subsection, delete_url_name):
+def dynamic_update_view_old(request, object_id, form_class, model_class, x_name, myvar, my_exp, var_section, var_subsection, delete_url_name):
     """
     View function for the update page of a model.
 
@@ -317,16 +496,53 @@ def dynamic_update_view(request, object_id, form_class, model_class, x_name, myv
         x_name_3 = None
 
 
-    #return_url = f"{x_name}s_all"
+
+    # Handle POST request
     if request.method == 'POST':
-        # Bind the form to the POST data
         my_form = form_class(request.POST, instance=my_object)
-        
+
         if my_form.is_valid():
-            # Save the changes to the object
-            my_form.save()   
-            #return redirect(return_url) 
-            return redirect(f"{x_name}-detail", pk=my_object.id) 
+            my_form.save()
+            return redirect("polity-detail-main", pk=my_object.polity.id) 
+            #return redirect(f"{x_name}-detail", pk=my_object.id)
+        
+        # Prepare the context for invalid form
+
+        if x_name in ['widespread_religion',]:
+            context = {
+                'form': my_form,
+                'object': my_object,
+                'delete_url': delete_url_name,
+                'extra_var': my_form[x_name_1], 
+                'extra_var2': my_form[x_name_2], 
+                'extra_var3': my_form[x_name_3], 
+                "myvar": myvar,
+                'var_section': var_section,
+                'var_subsection': var_subsection,
+                "my_exp": my_exp,
+            }
+        else:
+            context = {
+                'form': my_form,
+                'object': my_object,
+                'delete_url': delete_url_name,
+                'extra_var': my_form["coded_value"], 
+                "myvar": myvar,
+                'var_section': var_section,
+                'var_subsection': var_subsection,
+                "my_exp": my_exp,
+            }
+
+    #return_url = f"{x_name}s_all"
+    # if request.method == 'POST':
+    #     # Bind the form to the POST data
+    #     my_form = form_class(request.POST, instance=my_object)
+        
+    #     if my_form.is_valid():
+    #         # Save the changes to the object
+    #         my_form.save()   
+    #         #return redirect(return_url) 
+    #         return redirect("polity-detail-main", pk=my_object.polity.id) 
 
     else:
         # Create an instance of the form and populate it with the object's data
@@ -372,12 +588,78 @@ def dynamic_update_view(request, object_id, form_class, model_class, x_name, myv
         #         "my_exp": my_exp,
         #     }
 
-    return render(request, 'rt/rt_update.html', context)
+    return render(request, 'rt/rt_update_old.html', context)
 
-
+# Use the login_required, permission_required, and user_passes_test decorators
 @login_required
 @permission_required('core.add_capital', raise_exception=True)
 @user_passes_test(has_add_capital_permission, login_url='permission_denied')
+def dynamic_update_view(request, object_id, form_class, model_class, x_name, myvar, my_exp, var_section, var_subsection, delete_url_name):
+    # Retrieve the object based on the object_id
+    my_object = model_class.objects.get(id=object_id)
+
+    # Set conditional variables for widespread_religion case
+    if x_name == "widespread_religion":
+        x_name_1, x_name_2, x_name_3 = "order", "widespread_religion", "degree_of_prevalence"
+    else:
+        x_name_1, x_name_2, x_name_3 = x_name, None, None
+
+    # Handle POST request
+    if request.method == 'POST':
+        my_form = form_class(request.POST, instance=my_object)
+
+        if my_form.is_valid():
+            my_form.save()
+            return redirect(f"{x_name}-detail", pk=my_object.id)
+        
+        # Prepare the context for invalid form
+        context = {
+            'form': my_form,
+            'object': my_object,
+            'delete_url': delete_url_name,
+            "myvar": myvar,
+            'var_section': var_section,
+            'var_subsection': var_subsection,
+            "my_exp": my_exp,
+        }
+        if x_name == "widespread_religion":
+            context.update({
+                'extra_var2': my_form[x_name_2],
+                'extra_var3': my_form[x_name_3],
+            })
+        else:
+            context.update({
+                'extra_var': my_form['coded_value'],
+            })
+    else:
+        # Handle GET request (initial form load)
+        my_form = form_class(instance=my_object)
+        context = {
+            'form': my_form,
+            'object': my_object,
+            'delete_url': delete_url_name,
+            "myvar": myvar,
+            'var_section': var_section,
+            'var_subsection': var_subsection,
+            "my_exp": my_exp,
+        }
+        if x_name == "widespread_religion":
+            context.update({
+                'extra_var': my_form[x_name_1],
+                'extra_var2': my_form[x_name_2],
+                'extra_var3': my_form[x_name_3],
+            })
+        else:
+            context.update({
+                'extra_var': my_form['coded_value'],
+            })
+
+    return render(request, 'rt/rt_update.html', context)
+
+
+
+
+
 def generic_list_view(request, model_class, var_name, var_name_display, var_section, var_subsection, var_main_desc):
     """
     View function for the list page of a model.
@@ -403,6 +685,13 @@ def generic_list_view(request, model_class, var_name, var_name_display, var_sect
     else:
         object_list = model_class.objects.all()
     #extra_var_dict = {obj.id: obj.__dict__.get(var_name) for obj in object_list}
+
+    allowed_polities = ["kh_chenla", "pe_wari_emp", "in_kampili_k", "in_kalyani_chalukya_emp", "in_hoysala_k", "et_aksum_emp_3", "et_aksum_emp_2", "ni_proto_yoruboid", "ni_sokoto", "gm_kaabu_emp"]
+
+    if not request.user.has_perm('core.add_capital'):  # Assuming 'view_all_polities' is the relevant permission
+            object_list = object_list.filter(polity__new_name__in=allowed_polities)
+
+
     extra_var_dict = {obj.id: obj.show_value() for obj in object_list}
 
     orderby = request.GET.get('orderby', None)
@@ -428,6 +717,7 @@ def generic_list_view(request, model_class, var_name, var_name_display, var_sect
         'var_name': var_name,
         'create_url': f'{var_name}-create',
         'update_url': f'{var_name}-update',
+        'update_url_new': f'{var_name}-updatenew',
         'download_url': f'{var_name}-download',
         'pagination_url': f'{var_name}s',
         'metadownload_url':  f'{var_name}-metadownload',
@@ -463,9 +753,7 @@ def generic_list_view(request, model_class, var_name, var_name_display, var_sect
 
 
 
-@login_required
-@permission_required('core.add_capital', raise_exception=True)
-@user_passes_test(has_add_capital_permission, login_url='permission_denied')
+
 def generic_download(request, model_class, var_name):
     """
     Download all data for a given model.
@@ -483,6 +771,11 @@ def generic_download(request, model_class, var_name):
         HttpResponse: The response object that contains the CSV file.
     """
     items = model_class.objects.all()
+
+    allowed_polities = ["kh_chenla", "pe_wari_emp", "in_kampili_k", "in_kalyani_chalukya_emp", "in_hoysala_k", "et_aksum_emp_3", "et_aksum_emp_2", "ni_proto_yoruboid", "ni_sokoto", "gm_kaabu_emp"]
+
+    if not request.user.has_perm('core.add_capital'):  # Assuming 'view_all_polities' is the relevant permission
+        items = items.filter(polity__new_name__in=allowed_polities)
 
     response = HttpResponse(content_type='text/csv')
     current_datetime = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -626,7 +919,7 @@ def delete_object_view(request, model_class, pk, var_name):
     
     return redirect(success_url)
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_all_rt(request):
     """
     Download all data for all models in the RT app.
@@ -658,10 +951,16 @@ def download_csv_all_rt(request):
     # type the headers
     writer.writerow(['subsection', 'variable_name', 'year_from', 'year_to', 'polity_name', 'polity_new_ID', 'polity_old_ID',
                     'value_from', 'value_to', 'confidence', 'is_disputed', 'is_uncertain', 'expert_checked', 'DRB_reviewed'])
+
+    rt_allowed_polities = ["kh_chenla", "pe_wari_emp", "in_kampili_k", "in_kalyani_chalukya_emp", "in_hoysala_k", "et_aksum_emp_3", "et_aksum_emp_2", "ni_proto_yoruboid", "ni_sokoto", "gm_kaabu_emp"]
     # Iterate over each model
     for model in app_models:
         # Get all rows of data from the model
-        items = model.objects.all()
+        items = model.objects.exclude(polity_id__isnull=True)
+
+        # special case of RT:
+        if not request.user.has_perm('core.add_capital'):  # Assuming 'view_all_polities' is the relevant permission
+            items = items.filter(polity__new_name__in=rt_allowed_polities)
 
         for obj in items:
             if obj.clean_name() == "widespread_religion":
@@ -675,7 +974,7 @@ def download_csv_all_rt(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def show_problematic_rt_data_table(request):
     """
     View that shows a table of problematic data in the RT app.
@@ -696,7 +995,7 @@ def show_problematic_rt_data_table(request):
     # Collect data from all models
     data = []
     for model in app_models:
-        items = model.objects.all()
+        items = model.objects.exclude(polity_id__isnull=True)
         for obj in items:
             if obj.polity.start_year is not None and obj.year_from is not None and obj.polity.start_year > obj.year_from:
                 data.append(obj)
@@ -705,8 +1004,8 @@ def show_problematic_rt_data_table(request):
     return render(request, 'rt/problematic_rt_data_table.html', {'data': data})
 
 
-@permission_required('core.view_capital')
-def download_csv_religious_landscape(request):
+@login_required
+def download_csv_religious_demography(request):
     """
     Download all data for the Religious Landscape model in the RT app.
 
@@ -738,6 +1037,8 @@ def download_csv_religious_landscape(request):
     # type the headers
     writer.writerow(['subsection', 'variable_name', 'year_from', 'year_to', 'polity_name', 'polity_new_ID', 'polity_old_ID',
                     'value_from', 'value_to', 'confidence', 'is_disputed', 'is_uncertain', 'expert_checked', 'DRB_reviewed'])
+    
+    rt_allowed_polities = ["kh_chenla", "pe_wari_emp", "in_kampili_k", "in_kalyani_chalukya_emp", "in_hoysala_k", "et_aksum_emp_3", "et_aksum_emp_2", "ni_proto_yoruboid", "ni_sokoto", "gm_kaabu_emp"]
     # Iterate over each model
     for model in app_models:
         # Get all rows of data from the model
@@ -745,8 +1046,13 @@ def download_csv_religious_landscape(request):
         if model_name == "Ra":
             continue
         s_value = str(model().subsection())
-        if s_value == "Religious Landscape":
-            items = model.objects.all()
+        if s_value == "Religious Demography":
+            items = model.objects.exclude(polity_id__isnull=True)
+
+            # special case of RT:
+            if not request.user.has_perm('core.add_capital'):  # Assuming 'view_all_polities' is the relevant permission
+                items = items.filter(polity__new_name__in=rt_allowed_polities)
+                
             for obj in items:
                 writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
                             obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
@@ -754,7 +1060,7 @@ def download_csv_religious_landscape(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_government_restrictions(request):
     """
     Download all data for the Government Restrictions model in the RT app.
@@ -787,6 +1093,8 @@ def download_csv_government_restrictions(request):
     # type the headers
     writer.writerow(['subsection', 'variable_name', 'year_from', 'year_to', 'polity_name', 'polity_new_ID', 'polity_old_ID',
                     'value_from', 'value_to', 'confidence', 'is_disputed', 'is_uncertain', 'expert_checked', 'DRB_reviewed'])
+    
+    rt_allowed_polities = ["kh_chenla", "pe_wari_emp", "in_kampili_k", "in_kalyani_chalukya_emp", "in_hoysala_k", "et_aksum_emp_3", "et_aksum_emp_2", "ni_proto_yoruboid", "ni_sokoto", "gm_kaabu_emp"]
     # Iterate over each model
     for model in app_models:
         # Get all rows of data from the model
@@ -794,8 +1102,13 @@ def download_csv_government_restrictions(request):
         if model_name == "Ra":
             continue
         s_value = str(model().subsection())
-        if s_value == "Government Restrictions":
-            items = model.objects.all()
+        ss_value = str(model().sub_subsection())
+        if s_value == "Religious Tolerance" and ss_value == "Government Restrictions":
+            items = model.objects.exclude(polity_id__isnull=True)
+            # special case of RT:
+            if not request.user.has_perm('core.add_capital'):  # Assuming 'view_all_polities' is the relevant permission
+                items = items.filter(polity__new_name__in=rt_allowed_polities)
+
             for obj in items:
                 writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
                             obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
@@ -803,7 +1116,7 @@ def download_csv_government_restrictions(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_societal_restrictions(request):
     """
     Download all data for the Societal Restrictions model in the RT app.
@@ -836,6 +1149,8 @@ def download_csv_societal_restrictions(request):
     # type the headers
     writer.writerow(['subsection', 'variable_name', 'year_from', 'year_to', 'polity_name', 'polity_new_ID', 'polity_old_ID',
                     'value_from', 'value_to', 'confidence', 'is_disputed', 'is_uncertain', 'expert_checked', 'DRB_reviewed'])
+    
+    rt_allowed_polities = ["kh_chenla", "pe_wari_emp", "in_kampili_k", "in_kalyani_chalukya_emp", "in_hoysala_k", "et_aksum_emp_3", "et_aksum_emp_2", "ni_proto_yoruboid", "ni_sokoto", "gm_kaabu_emp"]
     # Iterate over each model
     for model in app_models:
         # Get all rows of data from the model
@@ -843,11 +1158,183 @@ def download_csv_societal_restrictions(request):
         if model_name == "Ra":
             continue
         s_value = str(model().subsection())
-        if s_value == "Societal Restrictions":
-            items = model.objects.all()
+        ss_value = str(model().sub_subsection())
+        if s_value == "Religious Tolerance" and ss_value == "Societal Restrictions":
+            items = model.objects.exclude(polity_id__isnull=True)
+            # special case of RT:
+            if not request.user.has_perm('core.add_capital'):  # Assuming 'view_all_polities' is the relevant permission
+                items = items.filter(polity__new_name__in=rt_allowed_polities)
             for obj in items:
                 writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
                             obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
                             obj.expert_reviewed, obj.drb_reviewed,])
 
     return response
+
+@login_required
+def download_csv_moralizing_supernatural_punishment_and_reward(request):
+    """
+    Download all data for the Societal Restrictions model in the RT app.
+
+    Note:
+        The access to this view is restricted to users with the 'core.view_capital' permission.
+
+    Args:
+        request (HttpRequest): The request object used to generate this page.
+
+    Returns:
+        HttpResponse: The response object that contains the CSV file.
+    """
+    # Fetch all models in the "socomp" app
+    app_name = 'rt'  # Replace with your app name
+    app_models = apps.get_app_config(app_name).get_models()
+
+    # Create a response object with CSV content type
+    response = HttpResponse(content_type='text/csv')
+
+    current_datetime = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    file_name = f"religion_msp_{current_datetime}.csv"
+
+    response['Content-Disposition'] = f'attachment; filename="{file_name}"'
+
+    # Create a CSV writer
+    writer = csv.writer(response, delimiter='|')
+
+    # type the headers
+    writer.writerow(['subsection', 'variable_name', 'year_from', 'year_to', 'polity_name', 'polity_new_ID', 'polity_old_ID',
+                    'value_from', 'value_to', 'confidence', 'is_disputed', 'is_uncertain', 'expert_checked', 'DRB_reviewed'])
+
+    rt_allowed_polities = ["kh_chenla", "pe_wari_emp", "in_kampili_k", "in_kalyani_chalukya_emp", "in_hoysala_k", "et_aksum_emp_3", "et_aksum_emp_2", "ni_proto_yoruboid", "ni_sokoto", "gm_kaabu_emp"]
+    # Iterate over each model
+    for model in app_models:
+        # Get all rows of data from the model
+        model_name = model.__name__
+        if model_name == "Ra":
+            continue
+        s_value = str(model().subsection())
+        if s_value == "Moralizing Supernatural Punishment and Reward":
+            items = model.objects.exclude(polity_id__isnull=True)
+            # special case of RT:
+            if not request.user.has_perm('core.add_capital'):  # Assuming 'view_all_polities' is the relevant permission
+                items = items.filter(polity__new_name__in=rt_allowed_polities)
+            for obj in items:
+                writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
+                            obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
+                            obj.expert_reviewed, obj.drb_reviewed,])
+
+    return response
+
+
+@login_required
+def download_csv_religious_tolerance(request):
+    """
+    Download all data for the Societal Restrictions model in the RT app.
+
+    Note:
+        The access to this view is restricted to users with the 'core.view_capital' permission.
+
+    Args:
+        request (HttpRequest): The request object used to generate this page.
+
+    Returns:
+        HttpResponse: The response object that contains the CSV file.
+    """
+    # Fetch all models in the "socomp" app
+    app_name = 'rt'  # Replace with your app name
+    app_models = apps.get_app_config(app_name).get_models()
+
+    # Create a response object with CSV content type
+    response = HttpResponse(content_type='text/csv')
+
+    current_datetime = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    file_name = f"religion_religious_tolerance_{current_datetime}.csv"
+
+    response['Content-Disposition'] = f'attachment; filename="{file_name}"'
+
+    # Create a CSV writer
+    writer = csv.writer(response, delimiter='|')
+
+    # type the headers
+    writer.writerow(['subsection', 'variable_name', 'year_from', 'year_to', 'polity_name', 'polity_new_ID', 'polity_old_ID',
+                    'value_from', 'value_to', 'confidence', 'is_disputed', 'is_uncertain', 'expert_checked', 'DRB_reviewed'])
+
+    rt_allowed_polities = ["kh_chenla", "pe_wari_emp", "in_kampili_k", "in_kalyani_chalukya_emp", "in_hoysala_k", "et_aksum_emp_3", "et_aksum_emp_2", "ni_proto_yoruboid", "ni_sokoto", "gm_kaabu_emp"]
+    # Iterate over each model
+    for model in app_models:
+        # Get all rows of data from the model
+        model_name = model.__name__
+        if model_name == "Ra":
+            continue
+        s_value = str(model().subsection())
+        if s_value == "Religious Tolerance":
+            items = model.objects.exclude(polity_id__isnull=True)
+            # special case of RT:
+            if not request.user.has_perm('core.add_capital'):  # Assuming 'view_all_polities' is the relevant permission
+                items = items.filter(polity__new_name__in=rt_allowed_polities)
+            for obj in items:
+                writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
+                            obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
+                            obj.expert_reviewed, obj.drb_reviewed,])
+
+    return response
+
+
+@login_required
+def download_csv_human_sacrifice(request):
+    """
+    Download all data for the Societal Restrictions model in the RT app.
+
+    Note:
+        The access to this view is restricted to users with the 'core.view_capital' permission.
+
+    Args:
+        request (HttpRequest): The request object used to generate this page.
+
+    Returns:
+        HttpResponse: The response object that contains the CSV file.
+    """
+    # Fetch all models in the "socomp" app
+    #app_name = 'crisisdb'  # Replace with your app name
+    app_models = [Human_sacrifice]
+
+    # Create a response object with CSV content type
+    response = HttpResponse(content_type='text/csv')
+
+    current_datetime = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    file_name = f"religion_human_sacrifice_{current_datetime}.csv"
+
+    response['Content-Disposition'] = f'attachment; filename="{file_name}"'
+
+    # Create a CSV writer
+    writer = csv.writer(response, delimiter='|')
+
+    # type the headers
+    writer.writerow(['subsection', 'variable_name', 'year_from', 'year_to', 'polity_name', 'polity_new_ID', 'polity_old_ID',
+                    'value_from', 'value_to', 'confidence', 'is_disputed', 'is_uncertain', 'expert_checked', 'DRB_reviewed'])
+    # Iterate over each model
+    for model in app_models:
+        # Get all rows of data from the model
+        model_name = model.__name__
+        if model_name == "Ra":
+            continue
+        s_value = str(model().subsection())
+        if s_value == "Human Sacrifice":
+            items = model.objects.exclude(polity_id__isnull=True)
+            for obj in items:
+                writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
+                            obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
+                            obj.expert_reviewed, obj.drb_reviewed,])
+
+    return response
+
+
+def get_ref_options(request):
+    options = Reference.objects.all()
+    options_list = [{'value': option.id, 'label': str(option),} for option in options]
+    return JsonResponse({'options': options_list})
+    # options = Reference.objects.values('id', 'title', '__str__')  # Update with actual fields
+    # options_list = [{'value': option['id'], 'label': option['title'],} for option in options]
+    # return JsonResponse({'options': options_list})

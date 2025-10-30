@@ -1,4 +1,4 @@
-from seshat.utils.utils import adder, dic_of_all_vars, list_of_all_Polities, dic_of_all_vars_in_sections
+from seshat.utils.utils import dic_of_all_vars, list_of_all_Polities, dic_of_all_vars_in_sections
 
 from django import forms
 from django.forms import formset_factory
@@ -7,7 +7,7 @@ from django.contrib.auth.models import User
 from django.forms.formsets import BaseFormSet
 
 
-from seshat.apps.core.models import Section, Subsection, Variablehierarchy, Reference, Citation, SeshatComment, SeshatCommentPart, Polity, Capital, Nga, SeshatPrivateCommentPart, SeshatPrivateComment, Religion
+from seshat.apps.core.models import Section, Subsection, Variablehierarchy, Reference, Citation, SeshatComment, SeshatCommentPart, Polity, Capital, Nga, SeshatPrivateCommentPart, SeshatPrivateComment, Religion, Prec_met_instance
 from django.core.exceptions import NON_FIELD_ERRORS
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Submit
@@ -16,7 +16,56 @@ from django.core.exceptions import ValidationError
 from django_recaptcha.fields import ReCaptchaField
 
 
-#from .models import Religion
+class SectionModelChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return obj.augmented_str()  # Call your custom method here
+
+
+class VariableHierarchyForm(forms.ModelForm):
+    class Meta:
+        model = Variablehierarchy
+        fields = '__all__'
+
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter variable name'}),
+            'canonical_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter canonical name'}),
+            'api_endpoint': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter API Endpoint'}),
+            'data_unit': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Data Unit'}),
+            'data_type_definition': forms.Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 100px',}),
+            'explanation': forms.Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 100px',}),
+            'subsection': forms.Select(attrs={'class': 'form-control form-select' ,}),
+            'data_type': forms.Select(attrs={'class': 'form-control form-select' ,}),
+            'who_can_access': forms.Select(attrs={'class': 'form-control form-select' ,}),
+
+
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Override the section field with the custom label
+        self.fields['section'] = SectionModelChoiceField(
+            queryset=Section.objects.all(),
+            required=False,
+            widget=forms.Select(attrs={'class': 'form-control'})
+        )
+
+        self.fields['subsection'].queryset = Subsection.objects.none()
+
+        if 'section' in self.data:
+            try:
+                section_id = int(self.data.get('section'))
+                self.fields['subsection'].queryset = Subsection.objects.filter(section_id=section_id).order_by('name')
+            except (ValueError, TypeError):
+                pass
+        elif self.instance.pk:
+            self.fields['subsection'].queryset = self.instance.section.subsections.order_by('name')
+
+        self.helper = FormHelper()
+        self.helper.form_method = 'post'
+        self.helper.add_input(Submit('submit', 'Save'))
+
+
 
 class ReligionForm(forms.ModelForm):
     """
@@ -32,6 +81,20 @@ class ReligionForm(forms.ModelForm):
         widgets = {
             'religion_name': forms.TextInput(
                 attrs={'class': 'form-control mb-3', })}
+        
+
+class PreciousMetalInstanceForm(forms.ModelForm):
+    class Meta:
+        model = Prec_met_instance
+        fields = ['name', 'metal']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter instance name'}),
+            'metal': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter metal name'}),
+        }
+        labels = {
+            'name': 'Instance Name',
+            'metal': 'Metal Name',
+        }
 
 
 class ReferenceForm(forms.ModelForm):
@@ -121,7 +184,7 @@ class PolityForm(forms.ModelForm):
         :noindex:
         """
         model = Polity
-        fields = ('name', 'new_name', 'long_name', 'start_year', 'end_year','home_seshat_region', 'polity_tag' , 'shapefile_name', 'private_comment','general_description')
+        fields = ('name', 'new_name', 'long_name', 'start_year', 'end_year','home_seshat_region', 'polity_tag' , 'shapefile_name', 'private_comment','general_description', 'unreliable_instability_events', 'is_empty_on_polaris_release')
         labels = {
         'name': 'Polity ID (Old)',
         'new_name': 'Polity ID (New)',
@@ -130,9 +193,11 @@ class PolityForm(forms.ModelForm):
         'end_year': 'End Year',
         'home_seshat_region': 'Home Seshat Region',
         'polity_tag': 'Polity Tag',
-        'shapefile_name': 'Shapefile name',
+        'shapefile_name': 'Shapefile ID',
         'private_comment': 'Private Comment (optional)',
         'general_description': 'General Description of the Polity',
+        'unreliable_instability_events': 'Unreliable Instability Events',
+        'is_empty_on_polaris_release': 'Empty on Polaris Release?',
 
         }
         widgets = {
@@ -146,10 +211,11 @@ class PolityForm(forms.ModelForm):
                 attrs={'class': 'form-control  mb-3 fw-bold', }),
             'end_year': forms.NumberInput(
                 attrs={'class': 'form-control mb-3 fw-bold', }),
+            'unreliable_instability_events' : forms.CheckboxInput(attrs={'class': 'mb-3', }),
+            'is_empty_on_polaris_release': forms.CheckboxInput(attrs={'class': 'mb-3', }),
             'home_seshat_region': forms.Select(attrs={'class': 'form-control  js-example-basic-single form-select mb-3',}),
             'polity_tag': forms.Select(attrs={'class': 'form-control form-select mb-3',}),
             'shapefile_name': forms.TextInput(attrs={'class': 'form-control mb-3', }),
-            'private_comment': forms.Textarea(attrs={'class': 'form-control', 'style': 'height: 100px', 'placeholder':'Add a private comment that will only be visible to Seshat experts and RAs.\nUse this box to request edits to the polity map data.'}),
             'general_description': forms.Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 265px', 'placeholder':'Add a general description (optional)'}),
 
         }
@@ -163,7 +229,7 @@ class PolityUpdateForm(forms.ModelForm):
         :noindex:
         """
         model = Polity
-        fields = ('name', 'new_name', 'long_name', 'start_year', 'end_year','home_seshat_region', 'polity_tag', 'shapefile_name',  'private_comment','general_description')
+        fields = ('name', 'new_name', 'long_name', 'start_year', 'end_year','home_seshat_region', 'polity_tag', 'shapefile_name',  'private_comment','general_description', 'unreliable_instability_events', 'is_empty_on_polaris_release')
         labels = {
         'name': 'Polity ID (Old)',
         'new_name': 'Polity ID (New)',
@@ -171,10 +237,13 @@ class PolityUpdateForm(forms.ModelForm):
         'start_year': 'Start Year',
         'end_year': 'End Year',
         'home_seshat_region': 'Home Seshat Region',
-        'shapefile_name': 'Shapefile name',
+        'shapefile_name': 'Shapefile ID',
         'polity_tag': 'Polity Tag',
         'private_comment': 'Private Comment (optional)',
         'general_description': 'General Description of the Polity',
+        'unreliable_instability_events': 'Unreliable Instability Events',
+        'is_empty_on_polaris_release': 'Empty on Polaris Release?',
+
 
         }
         widgets = {
@@ -188,10 +257,12 @@ class PolityUpdateForm(forms.ModelForm):
                 attrs={'class': 'form-control  mb-3 fw-bold', }),
             'end_year': forms.NumberInput(
                 attrs={'class': 'form-control mb-3 fw-bold', }),
+            'unreliable_instability_events' : forms.CheckboxInput(attrs={'class': 'mb-3', }),
+            'is_empty_on_polaris_release': forms.CheckboxInput(attrs={'class': 'mb-3', }),
+
             'home_seshat_region': forms.Select(attrs={'class': 'form-control  js-example-basic-single form-select mb-3',}),
             'polity_tag': forms.Select(attrs={'class': 'form-control form-select mb-3',}),
             'shapefile_name': forms.TextInput(attrs={'class': 'form-control mb-3', }),
-            'private_comment': forms.Textarea(attrs={'class': 'form-control', 'style': 'height: 100px', 'placeholder':'Add a private comment that will only be visible to seshat experts and RAs.\nUse this box to request edits to the polity map data.'}),
             'general_description': forms.Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 265px', 'placeholder':'Add a general description (optional)'}),
 
         }
@@ -235,7 +306,7 @@ class CapitalForm(forms.ModelForm):
         model = Capital
         fields = ('name', 'latitude', 'longitude', 'current_country', 'alternative_names','is_verified', 'url_on_the_map', 'note')
         labels = {
-        'name': 'City Name',
+        'name': 'Name',
         'latitude': 'Latitude',
         'longitude': 'Longitude',
         'alternative_names': 'Alternative Names',
@@ -328,11 +399,11 @@ class SeshatPrivateCommentPartForm(forms.ModelForm):
         widgets = {
             'private_comment': forms.NumberInput(
                 attrs={'class': 'form-control  mb-3 fw-bold', }),
-            'private_comment_part_text': forms.Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 150px',}),
+            'private_comment_part_text': forms.Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 150px', 'required': 'required'}),
             'private_comment_owner': forms.Select(attrs={'class': 'form-control form-select mb-3',}),
             'private_comment_reader': forms.SelectMultiple(attrs={'class': 'form-control mb-3 js-states js-example-basic-multiple', 'text':'private_comment_readers[]' , 'style': 'height: 340px', 'multiple': 'multiple'}),       
             }
-
+        
 
 class SeshatPrivateCommentForm(forms.ModelForm):
     """
@@ -359,7 +430,7 @@ class ReferenceWithPageForm(forms.Form):
         queryset=Reference.objects.all(),
         widget=forms.Select(attrs={'class': 'form-control form-select mb-1 js-example-basic-single', 'text':'ref',}),
         label='',
-        empty_label="Please choose a Reference ..." ,
+        empty_label="Reference ..." ,
 
     ) 
 
@@ -370,7 +441,7 @@ class ReferenceWithPageForm(forms.Form):
     # )    
     page_from = forms.IntegerField(label='', required=False)
     page_to = forms.IntegerField(label='', required=False)
-    parent_pars = forms.CharField(widget=forms.Textarea(attrs={'style': 'height: 60px;', 'placeholder': 'Consulted Paragraphs (Private, for NLP project)' }),  label='', required=False) 
+    parent_pars = forms.CharField(widget=forms.Textarea(attrs={'style': 'height: 120px;', 'placeholder': 'Consulted Paragraphs (Private, for NLP project)' }),  label='', required=False) 
     #parent_pars = forms.Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 120px', 'placeholder':'Please copy and paste the paragraphs you consulted into this field for each reference.'})
 
 
@@ -420,7 +491,7 @@ ReferenceFormSet10 = forms.formset_factory(ReferenceWithPageForm, formset=BaseRe
 
 
 class SeshatCommentPartForm2(forms.Form):
-    comment_text = forms.CharField(label='', widget=forms.Textarea(attrs={'class': 'form-control  mb-1 p-1', 'style': 'height: 300px', 'placeholder': 'SubDescription Text (Public)'}))
+    comment_text = forms.CharField(label='', required=False, widget=forms.Textarea(attrs={'class': 'form-control  mb-1 p-1', 'style': 'height: 220px', 'placeholder': 'SubDescription Text (Public)*'}))
 
     formset = ReferenceFormSet2(prefix='refs')
     comment_order = forms.IntegerField(label='Do NOT Change This Number: ', required=False,)
@@ -458,6 +529,13 @@ class SignUpForm(UserCreationForm):
     #     max_length=30, required=False, help_text='Optional.')
     # email = forms.EmailField(
     #     max_length=254, help_text='Required. Inform a valid email address.')
+
+    # ✅ add required T&C checkbox
+    accept_terms = forms.BooleanField(
+        required=True,
+        label='I agree to the <a href="" target="_blank">Seshat User Agreement</a>',
+        error_messages={'required': 'You must agree to the terms to register.'}
+    )
     password1 = forms.CharField(
         label="Password",
         widget=forms.PasswordInput(
@@ -467,6 +545,14 @@ class SignUpForm(UserCreationForm):
         label="Confirm password",
         widget=forms.PasswordInput(
             attrs={'class': 'form-control mb-3', 'type': 'password', 'align': 'center', 'placeholder': 'password'}),
+    )
+
+    username = forms.CharField(
+        max_length=150,
+        help_text='',  # <- silence the default
+        label="Username",
+        widget=forms.TextInput(
+                attrs={'class': 'form-control mb-3', }),
     )
 
     def clean_email(self):
@@ -483,8 +569,16 @@ class SignUpForm(UserCreationForm):
         :noindex:
         """
         model = User
-        fields = ('username', 'first_name', 'last_name',
-                  'email', 'password1', 'password2', 'captcha')
+        fields = (
+            'username',
+            'first_name',
+            'last_name',
+            'email',
+            'password1',
+            'password2',
+            'captcha',
+            'accept_terms'  # include it here so it shows up in form rendering
+        )
         widgets = {
             'first_name': forms.TextInput(
                 attrs={'class': 'form-control mb-3', }),
@@ -555,7 +649,7 @@ class ReferenceWithPageForm_UPGRADE(forms.Form):
     )
     page_from = forms.IntegerField(label='', required=False)
     page_to = forms.IntegerField(label='', required=False)
-    parent_pars = forms.CharField(widget=forms.Textarea(attrs={'style': 'height: 140px;'}), label='Consulted Paragraphs (UPGRADED) (Private, for NLP project)', required=False)
+    parent_pars = forms.CharField(widget=forms.Textarea(attrs={'style': 'height: 240px;'}), label='Consulted Paragraphs (UPGRADED) (Private, for NLP project)', required=False)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -585,3 +679,14 @@ class SeshatCommentPartForm2_UPGRADE(forms.Form):
 
 #formset = ReferenceFormSet2(prefix='refs')
 #comment_order = forms.IntegerField(label='Do NOT Change This Number: ', required=False,)
+
+
+class ExpertCheckedForm(forms.Form):
+    verify = forms.BooleanField(
+        required=False,  # Checkbox is optional
+        label="I have checked this coded record and would like to mark it as Expert Checked under my name.",
+        widget=forms.CheckboxInput(attrs={
+            'class': 'form-check-input',                 
+            'style': 'transform: scale(1.5); margin-right: 10px;',  # Adjust size and spacing
+        })
+    )

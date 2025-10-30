@@ -15,6 +15,29 @@ from datetime import datetime
 #         validators=[validate_email_with_dots, EmailValidator(message="Enter a valid email address.")],
 #     )
 
+from django.conf import settings
+
+class TermsVersion(models.Model):
+    slug = models.SlugField(unique=True)              # e.g. "tos-2025-10-01"
+    title = models.CharField(max_length=200)
+    body_html = models.TextField()                    # paste rendered HTML (e.g., your terms.html body)
+    is_active = models.BooleanField(default=True)
+    published_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-published_at"]
+
+class TermsAcceptance(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    terms = models.ForeignKey(TermsVersion, on_delete=models.PROTECT)
+    accepted_at = models.DateTimeField(auto_now_add=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.TextField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ("user", "terms")
+        ordering = ["-accepted_at"]
+
 class Profile(models.Model):
     """
     Model representing a user profile.
@@ -37,6 +60,11 @@ class Profile(models.Model):
     role = models.PositiveSmallIntegerField(
         choices=ROLE_CHOICES, null=True, blank=True)
     
+    def get_initials(self):
+        if self.user.first_name and self.user.last_name:
+            return f"{self.user.first_name[0].upper()}{self.user.last_name[0].upper()}"
+        return self.user.username[:2].upper() 
+    
     def get_absolute_url(self):
         """
         Returns the url to access a particular instance of the model.
@@ -51,6 +79,16 @@ class Profile(models.Model):
     def __str__(self):  # __unicode__ for Python 2
         return self.user.username
 
+@property
+def full_name(self):
+    if self.first_name and self.last_name:
+        return f"{self.first_name} {self.last_name}".strip()
+    elif self.first_name:
+        return f"{self.first_name}".strip()
+    else:
+        return f"{self.user_name}".strip()
+
+User.add_to_class("full_name", full_name)
 
 @receiver(post_save, sender=User)
 def create_or_update_user_profile(sender, instance, created, **kwargs):
@@ -69,16 +107,29 @@ class Seshat_Expert(models.Model):
     Model representing a Seshat Expert.
     """
     SESHATADMIN = 'Seshat Admin'
-    RA = 'RA'
+    RA = 'Researcher'
     SESHATEXPERT = 'Seshat Expert'
+    LR = 'Lead Researcher'
+    SD = 'Seshat Director'
+    PM = 'Project Manager'
+
     ROLE_CHOICES = (
         (SESHATADMIN, 'Seshat Admin'),
-        (RA, 'RA'),
+        (RA, 'Researcher'),
         (SESHATEXPERT, 'Seshat Expert'),
+        (LR, 'Lead Researcher'),
+        (SD, 'Seshat Director'),
+        (PM, 'Project Manager'),
+
     )
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     role = models.CharField(max_length=60,
         choices=ROLE_CHOICES, null=True, blank=True)
+    
+    def get_initials(self):
+        if self.user.first_name and self.user.last_name:
+            return f"{self.user.first_name[0].upper()}{self.user.last_name[0].upper()}"
+        return self.user.username[:2].upper() 
 
     def __str__(self):  # __unicode__ for Python 2
         if self.user.first_name and self.user.last_name:

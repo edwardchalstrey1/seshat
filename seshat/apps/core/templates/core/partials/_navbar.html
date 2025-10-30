@@ -1,4 +1,5 @@
 {% load static %}
+{% load custom_filters %}
 
 <style>
     .search-container {
@@ -49,7 +50,7 @@
 <nav class="navbar navbar-expand-lg navbar-dark navbar-brown  navbar-hide-on-scroll sticky-top" id="my_seshat_navbar" style="z-index: 1000;">
     <div class="container">
             <span>
-                <a class="navbar-brand fw-bold" href="{% url 'seshat-index' %}"> <img style="width:50px" src="{% static 'SeshatLogo2.png' %}" class="seshat-logo img-thumbnail rounded" alt="No Seshat Logo found.">&nbsp;&nbsp;&nbsp;&nbsp;Home</a> 
+                <a class="navbar-brand fw-bold" href="{% url 'seshat-index' %}"> <img style="width:50px" src="{% static 'myimages/SeshatLogo.png' %}" class="seshat-logo img-thumbnail rounded" alt="No Seshat Logo found.">&nbsp;&nbsp;&nbsp;&nbsp;Home</a> 
             </span>
 
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,10 +77,10 @@
                                     <a class="dropdown-item fw-bold" href="{% url 'wfvars' %}">Warfare Variables (MilTech)</a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item fw-bold" href="{% url 'rtvars' %}">Religion Tolerance</a>
+                                    <a class="dropdown-item fw-bold" href="{% url 'rtvars' %}">Religion Variables</a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item fw-bold" href="{% url 'human_sacrifices_all' %}" aria-current="page">Human Sacrifice</a>
+                                    <a class="dropdown-item fw-bold" href="{% url 'ecvars' %}">Economy Variables </a>
                                 </li>
                                 <li><hr class="dropdown-divider mx-2"></li>
 
@@ -87,6 +88,9 @@
                                 <li class="dropdown-header"><span class="badge badge rounded-pill ms-2 px-2 pt-1 pb-1  fs-5 text-dark" style="background-color:rgba(255, 127, 80, 0.401); border:1px solid rgba(255, 127, 80);">CrisisDB</span> </li>
                                 <li>
                                     <a class="dropdown-item fw-bold" href="{% url 'crisis_consequences_all' %}">Crisis Consequences</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'instability_events_all' %}">Instability Events</a>
                                 </li>
                                 <li>
                                     <a class="dropdown-item fw-bold" href="{% url 'power_transitions_all' %}">Power Transitions</a>
@@ -107,7 +111,7 @@
                     </a>
                     <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
                         <li>
-                            <a class="dropdown-item fw-bold" href="{% url 'polities' %}">Polities</a>
+                            <a class="dropdown-item fw-bold" href="{% url 'polities-light' %}">Polities</a>
                         </li>
                         <li>
                             <a class="dropdown-item fw-bold" href="{% url 'polities-light' %}">Seshat Regions</a>
@@ -115,6 +119,11 @@
                         <li>
                             <a class="dropdown-item fw-bold" href="{% url 'capitals' %}">Capitals</a>
                         </li>
+                        {%  if 'core.add_seshatprivatecommentpart' in user.get_all_permissions and 'core.add_capital' in user.get_all_permissions %}
+                        <li>
+                            <a  class="dropdown-item fw-bold" href="{% url 'settlements' %}">Settlements</a>
+                        </li>
+                        {% endif %}
                      </ul>
                 </li>
                 <li class="nav-item">
@@ -148,14 +157,14 @@
 
             {%  if  'core.add_capital' in user.get_all_permissions and 'core.add_seshatprivatecommentpart' in user.get_all_permissions %}
             <li class="nav-item mx-1">
-                <a href="{% url 'user-profile' %}" class="pe-2 text-light nav-link active"> <i class="fas fa-user-check text-light"></i> &nbsp; Logged in as: <strong> {{ user.email }} </strong>
+                <a href="{% url 'user-profile' %}" class="pe-2 text-light nav-link active"> <i class="fas fa-user-check text-light"></i> &nbsp; Logged in as: <strong> {{ user.email|username_from_email }} </strong>
                     <sup class="badge rounded-pill  fw-bold" style="padding: 3px 5px 2px 5px; color:#782823; background-color:#fffdf2;">{{ notifications_count }}</sup>
                 </a>
             </li>
 
             {% else %}
             <li class="nav-item mx-1">
-                <a href="#" class="pe-2 text-light nav-link active"> <i class="fas fa-user-check text-light"></i> &nbsp; Logged in as: <strong> {{ user.email }} </strong>
+                <a href="#" class="pe-2 text-light nav-link active"> <i class="fas fa-user-check text-light"></i> &nbsp; Logged in as: <strong> {{ user.email|username_from_email }} </strong>
                 </a>
             </li>
             {% endif %}

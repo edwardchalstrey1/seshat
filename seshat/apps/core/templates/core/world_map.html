@@ -14,7 +14,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Be+Vietnam+Pro:wght@400;600;900&family=Lobster&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700;1,900&family=Mochiy+Pop+P+One&family=Neonderthaw&display=swap"
         rel="stylesheet" />
-    <link rel="icon" type="image/png" href="http://seshatdatabank.info/databrowser/img/seshat-icon.png" />
+    <link rel="icon" type="image/png" href="https://seshatdatabank.info/databrowser/img/seshat-icon.png" />
     <link rel="shortcut icon" href="#" />
     
     <!-- Datatbales for Srting tables -->
@@ -49,17 +49,21 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
-
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.119/Build/Cesium/Cesium.js"></script>
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.119/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
 </head>
 <style>
     body {
         margin: 0;
         padding: 0;
         font-family: 'Nunito Sans', sans-serif;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        background-color: #fffdf2;
     }
 
     .wrapper {
-        min-height: 100vh;
         /* Minimum height to cover the full viewport height */
         display: flex;
         flex-direction: column;
@@ -67,157 +71,564 @@
 
     .inner-content {
         flex-grow: 1;
-        /* Allow content to grow and fill remaining space */
-        /* Add any additional styles for your content here */
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
     }
     .leaflet-popup-content-wrapper {
         width: 320px;
     }
 
     #variableLegend {
-    position: absolute;
-    bottom: 75;
-    right: 0;
-    background-color: rgba(255, 255, 255, 0.8); /* Semi-transparent white */
-    padding: 10px;
-    border-radius: 5px;
-    max-width: 200px;
-    z-index: 999;
-}
+        position: absolute;
+        background-color: rgba(255, 253, 242, 1);
+        padding: 10px;
+        border-radius: 5px;
+        max-width: 50%;
+        width: 200px;
+        z-index: 999;
+        max-height: 60%;
+        overflow-y: auto;
+    }
+
+    /* Hide scrollbar for WebKit browsers */
+    #sliderdiv::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* Hide scrollbar for IE, Edge, and Firefox */
+    #sliderdiv {
+        -ms-overflow-style: none;  /* IE and Edge */
+        scrollbar-width: none;  /* Firefox */
+        background-color: rgba(255, 253, 242, 1);
+        padding: 5px;
+        display: block;
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        z-index: 2;
+        overflow-x: auto;
+        border-top: 2px solid #782823;
+        border-bottom: 2px solid #782823;
+        border-left: none;
+        border-right: none;
+        border-radius: 5px;
+    }
+
+    .federicka-big {
+        font-family: 'Fredericka the Great', serif;
+        font-size: 32px;
+    }
+
+    .federicka-huge {
+        font-family: 'Fredericka the Great', serif;
+        font-size: 90px;
+    }
+
+    .sliderDate {
+        position: absolute;
+        top: 79%;
+        left: 16%;
+        transform: translate(-50%, -50%);
+        z-index: 1000;
+        background-color: rgba(255, 253, 242, 1);
+        border-radius: 5px; /* Adds rounded edges */
+    }
+
+    .topleftcontainer {
+        display: flex;
+        position: absolute;
+        top: 1%;
+        left: 4%;
+        z-index: 1000;
+    }
+    .settings {
+        display: none;
+        position: absolute;
+        top: 7%;
+        left: 3.8%;
+        z-index: 999;
+        max-height: 100%; /* Ensure it doesn't exceed the parent div height */
+        height: auto;
+        overflow-y: auto; /* Add vertical scroll if content overflows */
+        margin-top: 10px;
+        background-color: rgba(255, 253, 242, 1);
+        border-color: #782823;
+        border-radius: 5px;
+        border-style: solid;
+        border-width: 4px;
+        padding: 10px;
+    }
+
+    .help {
+        display: none;
+        position: absolute;
+        top: 7%;
+        left: 3.8%;
+        z-index: 9999;
+        max-height: 100%; /* Ensure it doesn't exceed the parent div height */
+        overflow-y: auto; /* Add vertical scroll if content overflows */
+        margin-top: 10px;
+        background-color: rgba(255, 253, 242, 1);
+        border-color: #782823;
+        border-radius: 5px;
+        border-style: solid;
+        border-width: 4px;
+        padding: 10px;
+    }
+
+    #popup{
+        overflow: auto;
+        border-style: solid;
+        border-width: 0px;
+        background-color: rgba(255, 253, 242, 1);
+        border-radius: 5px; /* Adds rounded edges */
+    }
+
+    input {
+        accent-color: teal;
+    }
+
+    .help p {
+        margin: 0;
+    }
+    .transparent-button {
+        background-color: transparent;
+        border: none;
+        cursor: pointer;
+        color: teal;
+    }
+
+    .transparent-button:hover {
+        color: orange;
+    }
+
+    .display-info-container {
+        position: relative;
+        display: inline-block;
+        cursor: pointer;
+    }
+    
+    .display-info-container::after {
+        /* content: "'Polity' is the highest level of political unification in the 'Cliopatria' polity borders geospatial dataset used by Seshat. 'Sub-polity' shows components which lack lower level components in 'Cliopatria'. 'Supra-polity relation' shows Supra-polity relationships from the Seshat database."; */
+        content: "'Polity' is the highest level of political unification in the 'Cliopatria' polity borders geospatial dataset used by Seshat. 'Sub-polity' shows components which lack lower level components in 'Cliopatria'.";
+        visibility: hidden;
+        width: 200px;
+        background-color: #782823;
+        color: #fff;
+        border-radius: 5px;
+        padding: 10px;
+        position: absolute;
+        z-index: 9999;
+        top: 50%;
+        right: 125%;
+        margin-top: -20px;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    
+    .display-info-container:hover::after {
+        visibility: visible;
+        opacity: 1;
+    }
+
+    .info-container {
+        position: relative;
+        display: inline-block;
+        cursor: pointer;
+    }
+    
+    .info-container::after {
+        visibility: hidden;
+        width: 200px;
+        background-color: #782823;
+        color: #fff;
+        border-radius: 5px;
+        padding: 10px;
+        position: absolute;
+        z-index: 9999;
+        top: 50%;
+        right: 125%;
+        margin-top: -20px;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+
+    #variable-info-container::after {
+        content: "Polity polygons on the map are colored based on the selected variable. Select 'Political boundaries' to assign a unique color to each polity.";
+    }
+
+    #selection-info-container::after {
+        content: "Checking 'Hide unselected' hides all unselected polities. Checking 'Select all' highlights all polities. Click 'Clear selection' to deselect all polities.";
+    }
+    
+    .info-container:hover::after {
+        visibility: visible;
+        opacity: 1;
+    }
+
+    #previouslySelectedVariable {
+        text-overflow: ellipsis;
+        display: none;
+        background: none;
+        border: none;
+        padding-right: 2%;
+    }
+
+    .previouslySelectedVariable-container {
+        position: relative;
+        display: inline-block;
+        cursor: pointer;
+    }
+
+    .previouslySelectedVariable-container::after {
+        content: "Click to switch quickly between the two most recently selected variables.";
+        visibility: hidden;
+        width: 200px;
+        background-color: #782823;
+        color: #fff;
+        border-radius: 5px;
+        padding: 10px;
+        position: absolute;
+        z-index: 9999;
+        top: 50%;
+        right: 125%;
+        margin-top: -20px;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    
+    .previouslySelectedVariable-container:hover::after {
+        visibility: visible;
+        opacity: 1;
+    }
+
+    .spinner {
+        border: 16px solid #f3f3f3;
+        border-radius: 50%;
+        border-top: 16px solid #782823;
+        width: 15px;
+        height: 15px;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    #controlButtons {
+        text-align: center;
+        position: absolute;
+        bottom: 15%;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+    }
+
+    #mapAndGlobe {
+        position: relative;
+        height: 100%;
+        width: 100%;
+        overflow: hidden; /* Ensure child elements do not overflow */
+    }
+
+    #map {
+        height: 100%;
+        width: 100%;
+        z-index: 0;
+        position: relative;
+    }
+
+    #globe {
+        height: 100%;
+        width: 100%;
+        z-index: 0;
+        position: relative;
+        max-height: 85vh;
+        display: none
+    }
+
+    #slider-container {
+        position: relative;
+        width: 600%;
+        display: block;
+        max-height: 10%;
+        bottom: 0%;
+    }
+
+    #controls-and-maps {
+        flex-grow: 1;
+        overflow: hidden;
+    }
+
+    /* Media Queries for Responsiveness */
+    @media (max-width: 768px) {
+        #controlPanel {
+            display: none;
+        }
+
+        .sliderDate {
+            top: 70%;
+            left: 50%;
+            font-size: 24px;
+        }
+
+        .topleftcontainer {
+            top: 5%;
+            left: 5%;
+        }
+
+        #sliderdiv {
+            width: 90%;
+            left: 5%;
+        }
+
+        .display-info-container::after, .info-container::after, .previouslySelectedVariable-container::after {
+            width: 300px;
+            right: 100%;
+        }
+
+        .federicka-big {
+            font-size: 24px;
+        }
+
+        .federicka-huge {
+            font-size: 60px;
+        }
+
+        #map {
+            height: 60vh;
+        }
+
+        #globe {
+            height: 60vh;
+        }
+
+        fieldset {
+            padding: 10px;
+        }
+
+        input[type="range"], select {
+            width: 100%;
+        }
+
+        .spinner {
+            width: 10px;
+            height: 10px;
+            border-width: 8px;
+        }
+    }
 
 </style>
-<body style="background-color: #fffdf2;">
-    <div class="wrapper">
+<body>
     <div class="inner-content">
-    {% include "core/partials/_navbar.html" %}
-    {% block content %}
-    <div style="display: flex;">
-        <div style="width: 15%">
-            <fieldset>
-                <legend>
-                    <h3 class="h1 text-teal federicka-bigger" id="sliderDate"></h3>
-                    <!-- Add a loading indicator -->
+        {% include "core/partials/_navbar_home.html" %}
+        {% block content %}
+        <div id="controls-and-maps">
+            <div id="mapAndGlobe">
+                <div id="controlButtons">
                     <div id="loadingIndicator">
-                        <p id="loadingText" style="font-size: 16px;">Loading all polities for all years...</p>
-                        <div class="spinner"></div>                   
+                        <div class="spinner"></div><br>
                     </div>
-                </legend>
-
-                <div class="slidecontainer">
-                    <label for="chooseVariable">Variable: </label>
-                    <select name="chooseVariable" id="chooseVariable" onchange="plotPolities()" style="width: 150px; text-overflow: ellipsis;">
-                        <option value="polity">Polity</option>
-                        {% for category, variables in variables.items %}
-                            {% if category == 'General Variables' %}
-                                <optgroup label="{{ category }}">
-                                    {% for variable, details in variables.items %}
-                                        <option value="{{ details.formatted }}">{{ details.full_name }}</option>
-                                    {% endfor %}
-                                </optgroup>
-                            {% endif %}
-                        {% endfor %}
-                        {% for category, variables in variables.items %}
-                            {% if category != 'General Variables' %}
-                                <optgroup label="{{ category }}">
-                                    {% for variable, details in variables.items %}
-                                        <option value="{{ details.formatted }}">{{ details.full_name }}</option>
-                                    {% endfor %}
-                                </optgroup>
-                            {% endif %}
-                        {% endfor %}
-                    </select><br>
-                    <fieldset id="previouslySelectedVariableFieldset" style="display: none">
-                        <label for="previouslySelectedVariable">Variable: </label>
-                        <button id="previouslySelectedVariable" type="button" onclick="previouslySelectedVariableButton()" style="width: 150px; text-overflow: ellipsis;">Previous variable</button><br>
-                    </fieldset>
-                    <fieldset id="chooseCategoricalVariableSelectionFieldset">
-                        <label for="chooseCategoricalVariableSelection"></label>
-                        <select name="chooseCategoricalVariableSelection" id="chooseCategoricalVariableSelection" onchange="plotPolities()" style="width: 150px; text-overflow: ellipsis;">            
-                        </select><br><br>
-                    </fieldset>
-                    <label for="enterYear">Enter year:</label>
-                    <input type="number" id="enterYear" name="enterYear" value="{{ display_year }}" style="width: 75px;" onchange="storeYear()">
-                    <button id="minusButton" type="button" onclick="adjustSliderDown()">-</button>
-                    <button id="plusButton" type="button" onclick="adjustSliderUp()">+</button><br><br>
-                    <label for="playButton">Run animation:</label>
-                    <button id="playButton" type="button" onclick="startPlay()">▶️</button>
-                    <button id="stopButton" type="button" onclick="stopPlay()">⏸</button><br>
-                    <label for="playRate">Speed: </label>
-                    <input type="range" name="playRate" id="playRate" min="1" max="5" value="2" class="slider" list="tickmarks"
-                        onchange="updateSliderValue(this.value)">
-                    <datalist id="tickmarks">
-                        <option value="1"></option>
-                        <option value="2"></option>
-                        <option value="3"></option>
-                        <option value="4"></option>
-                        <option value="5"></option>
-                    </datalist><br>
-                    <div style="text-align: center;"><span id="sliderValue">5 y/s</span></div><br>
-                    <label for="opacitySlide">Opacity:</label>
-                    <input type="range" name="opacitySlide" id="opacitySlide" min="0.1" max="1" step="0.1" value="0.5" class="slider" onchange="plotPolities()" style="width: 150px;"><br><br>
-                    <!-- TODO: Uncomment this when there are more capitals with coordinates in the database -->
-                    <!-- <label for="showCapitals">Show capital cities</label>
-                    <input type="checkbox" id="showCapitals" name="showCapitals" onclick=plotPolities()><br><br> -->
+                    <button class="friendly-button-small" id="startButton" type="button" onclick="adjustSliderStartYear()">⏮️</button>
+                    <button class="friendly-button-small" id="minusButton" type="button" onclick="adjustSliderDown()">⏪</button>
+                    <button class="friendly-button-small" id="playButton" type="button" onclick="playBack()">▶️</button>
+                    <button class="friendly-button-small" id="plusButton" type="button" onclick="adjustSliderUp()">⏩</button>
+                    <button class="friendly-button-small" id="endButton" type="button" onclick="adjustSliderEndYear()">⏭️</button><br><br>
+                    <button class="friendly-button-small" id="toggleSettingsButton" onclick="toggleSettings()">⚙️</button>
+                    <button class="friendly-button-small" id="toggleHelpButton" onclick="toggleHelp()">❓</button>
+                    <button class="friendly-button-small" id="globeButton" type="button" onclick="pressGlobeButton()">🌍</button>
                 </div>
-            </fieldset>
-            <p>🗣️ <i>Double click to reach polity pages.</i></p>
-            <fieldset>
-                <legend>
-                    <h3>Base Map</h3>
-                </legend>
-                <label for="baseMapOnly">Base map only</label>
-                <input type="checkbox" id="baseMapOnly" name="baseMapOnly" onclick=plotPolities()><br>
-                <label><input type="radio" name="baseMap" id="baseMapBasic" value="cartobasic" onclick="switchBaseMapWorldMap()"
-                        checked>Basic</label><br>
-                <label><input type="radio" name="baseMap" id="baseMapOSM" value="osm"
-                        onclick="switchBaseMapWorldMap()">OpenStreetMap</label><br>
-                <label><input type="radio" name="baseMap" id="baseMapCurrent" value="gadm" onclick="switchBaseMapWorldMap()"
-                        disabled>Current borders (<a href="https://gadm.org/maps.html" target="_blank">GADM</a>)</label>
-                <!-- Add a loading indicator for Current borders -->
-                <div id="baseMapCurrentLoadingIndicator">
-                    <p>Loading current borders...</p>
-                    <!-- <div class="spinner"></div> -->
-                </div><br>
-            </fieldset>
-            <fieldset id="baseMapGADMFieldset">
-                <label for="baseMapGADM">Current borders:</label>
-                <select name="baseMapGADM" id="baseMapGADM" onchange="switchBaseMapWorldMap()">
-                    <option value="country">Countries</option>
-                    <option value="province">Provinces</option>
-                </select><br>
-                <p>Click a country or province.</p>
-            </fieldset>
-        </div>
-        <div style="position: relative; height: 85vh; width: 80%">
-            <div id="map" style="height: 100%; width: 100%; z-index: 0;"></div>
-            <div id="sliderdiv" style="display: block; position: absolute; bottom: 4.5vh; width: 100%; z-index: 2">
+                <div id="map">
+                    <div class="topleftcontainer">
+                        <div id="popup" class="p-1"></div>
+                    </div>
+                    <h1 class="text-teal sliderDate" id="sliderDate"></h1>
+                </div>
+                <div id="globe">
+                    <h1 class="text-teal sliderDate" id="sliderDate2"></h1>
+                    <div class="enterYearMobileContainer" id="enterYearMobileContainer" style="display: none; width: 100%; padding: 5px;">
+                        <label for="enterYearMobile">Enter year:</label>
+                        <input type="number" id="enterYearMobile" name="enterYearMobile" value="{{ display_year }}" onchange="storeYearMobile()" style="width: 30%">
+                        <button id="switchToBCE" onclick="switchToBCE()">To BCE</button>
+                    </div>
+                </div>
+                <div class="settings" id="settings">
+                    <button class="crossButton" onclick="toggleSettings()">❌</button>
+                    <fieldset>
+                        <label for="chooseVariable">Variable: </label>
+                        <select name="chooseVariable" id="chooseVariable" onchange="plotPolities();"
+                            style="width: 300px; text-overflow: ellipsis;" disabled>
+                            <option value="polity">Political boundaries</option>
+                        </select>
+                        <div class="info-container" id="variable-info-container">
+                            ℹ️
+                        </div>
+                        <div class="previouslySelectedVariable-container">
+                            <button id="previouslySelectedVariable" type="button"
+                                onclick="previouslySelectedVariableButton()">🔄</button>
+                        </div><br>
+                        <fieldset id="chooseCategoricalVariableSelectionFieldset">
+                            <label for="chooseCategoricalVariableSelection"></label>
+                            <select name="chooseCategoricalVariableSelection" id="chooseCategoricalVariableSelection"
+                                onchange="plotPolities()" style="width: 300px; text-overflow: ellipsis;">
+                            </select>
+                        </fieldset>
+                        <div id="variablesLoadingIndicator">
+                            <p>Loading Seshat variables...</p>
+                        </div>
+                        <fieldset id="switchPoliticalBoundariesFieldset" style="display: block">
+                            <label for="switchPolitiesComponents">One color per </label>
+                            <select name="switchPolitiesComponents" id="switchPolitiesComponents" onchange="plotPolities()">
+                                <option value="components">Sub-polity (component)</option>
+                                <option value="polities" selected>Polity</option>
+                                <option style="display: none;" value="supra-polities">Supra-polity relation</option>
+                                <!-- TODO: when working on issue #224 remove the above style tag so supra-polities can be selected -->
+                            </select>
+                            <div class="display-info-container">
+                                ℹ️
+                            </div><br>
+                            <div id="suprapolitiesOnlyDiv" style="display: none;">
+                                <label for="suprapolitiesOnly">Show polities with Supra-polity relations only</label>
+                                <input type="checkbox" id="suprapolitiesOnly" name="suprapolitiesOnly" onclick=plotPolities()><br>
+                            </div>
+                            <label for="baseMapOnly">Hide unselected</label>
+                            <input type="checkbox" id="hideUnselected" name="hideUnselected" onclick=plotPolities() disabled>
+                            <label for="selectAll">Select all</label>
+                            <input type="checkbox" id="selectAll" name="selectAll" onclick="plotPolities(); selectAllCheckbox()" checked>
+                            <div class="info-container" id="selection-info-container">
+                                ℹ️
+                            </div><br>
+                            <button id="clearSelectionButton" type="button" onclick="clearSelection()">Clear selection</button><br><br>
+                        </fieldset>
+                        <label for="opacitySlide">Opacity:</label>
+                        <input type="range" name="opacitySlide" id="opacitySlide" min="0.1" max="1" step="0.1" value="0.7"
+                            class="slider" onchange="plotPolities()" style="width: 300px;"><br><br>
+                        <!-- TODO: Uncomment this when there are more capitals with coordinates in the database -->
+                        <!-- <label for="showCapitals">Show capital cities</label>
+                                                                                                            <input type="checkbox" id="showCapitals" name="showCapitals" onclick=plotPolities()><br><br> -->
+                        <label for="enterYear">Enter year:</label>
+                        <input type="number" id="enterYear" name="enterYear" value="{{ display_year }}" style="width: 75px;" onchange="storeYear()">
+                        <p style="display: inline; margin-left: 5px;">🗣️ <i>Hit enter to set year.</i></p><br>
+                        <label for="increment">Play rate (years/second):</label>
+                        <input type="number" id="increment" name="increment" value="50" style="width: 50px;" onchange="playRateValue()">
+                        <p style="display: inline; margin-left: 5px; width: 250px;">🗣️ <i>Hit enter to set play rate.</i></p><br><br>
+                    </fieldset>
+                    <div id="baseMapControls">
+                        <fieldset>
+                            <label for="baseMap">Choose base map:</label>
+                            <select name="baseMap" id="baseMap" onchange="switchBaseMapWorldMap()">
+                                <option value="arcgis" selected>Satellite (Esri World Imagery)</option>
+                                <option value="cesium">Globe (Cesium)</option>
+                                <option value="osm">Street Maps (OSM)</option>
+                                <option value="carto">Basic unlabelled (CARTO)</option>
+                                <option value="gadm" disabled>Clickable borders (GADM)</option>
+                            </select><br>
+                        </fieldset>
+                        <fieldset id="baseMapGADMFieldset">
+                            <label for="baseMapGADM">Current borders:</label>
+                            <select name="baseMapGADM" id="baseMapGADM" onchange="switchBaseMapWorldMap()">
+                                <option value="country">Countries</option>
+                                <option value="province">Provinces</option>
+                            </select><br>
+                            <label for="baseMapOnly">Base map only</label>
+                            <input type="checkbox" id="baseMapOnly" name="baseMapOnly" onclick=plotPolities()><br>
+                        </fieldset>
+                    </div><br>
+                    <p>🚨 <b>Close this window to enable zooming on the map.</b></p>
+                </div>
+                <div class="help" id="help">
+                    <button class="crossButton" onclick="toggleHelp()">❌</button>
+                    <h2>🎉 Welcome to the Seshat World Map! 🎉</h2>
+                    <p><b>Take a moment to familiarise yourself with the controls, then close this popup window.</b></p><br>
+                    <p><b>🔹 Try changing the year and using the play controls.</b></p>
+                    <p><b>🔹 Switch between a Globe and a Mercator map projection with 🌍.</b></p>
+                    <p><b>🔹 Click polities on the map to add them to or remove them from the legend.</b></p>
+                    <p><b>🔹 The most recently clicked polity will be displayed in the top left.</b></p>
+                    <p><b>🔹 Some polities have Seshat pages reachable with double click.</b></p>
+                    <p><b>🔹The settings gear (⚙️) can be used to access additional controls</b></p>
+                    <p>
+                        <b><a href="../cliopatria" target="_blank">🔹 Learn more about the polity border choices.</a></b>
+                    </p>
+                </div>
+                <div id="variableLegend"></div>
+            </div>
+            <div id="sliderdiv">
                 <fieldset>
-                    <div class="slider-container" style="position: relative;">
+                    <div class="slider-container" id="slider-container">
                         <datalist id="yearTickmarks"></datalist>
-                        <input type="range" name="dateSlide" id="dateSlide" min="{{ earliest_year }}"
-                            max="{{ latest_year }}" value="{{ display_year }}" class="slider"
-                            onchange="plotPolities()" style="width: 100%;" list="yearTickmarks">
-                        <div id="yearTickmarkValues"></div>
+                        <div id="yearTickmarkValues"></div><br>
+                        <input type="range" name="dateSlide" id="dateSlide" min="{{ earliest_year }}" max="{{ latest_year }}"
+                            value="{{ display_year }}" class="slider"
+                            onchange="plotPolities(); adjustScroll(); closeSettings(); closeHelp();" style="width: 100%;"
+                            list="yearTickmarks">
                     </div>
                 </fieldset>
             </div>
-            <div id="variableLegend"></div>
         </div>
     </div>
-    <script src="{% static 'core/js/map_functions.js' %}"></script>
+    <script src="{% static 'core/js/map_functions.js' %}?v={{ version }}"></script>
     <script>
 
-        var categorical_variables = {{ categorical_variables | safe }};
-        updateCategoricalVariableSelection('language');  // Set the default categorical variable selection
+        // Set the default base map to Cesium Globe on mobile devices
+        // Also place the enter year input field where the slider normally is
+        var onMobile = false;
+        document.addEventListener("DOMContentLoaded", function () {
+            if (window.innerWidth <= 768) {
+                onMobile = true;
+                document.getElementById("sliderdiv").style.display = "none";
+                document.getElementById("enterYearMobileContainer").style.display = "block";
+                document.getElementById("controls-and-maps").style.height = "80vh";
+                document.getElementById("mapAndGlobe").style.width = "100%";
+                document.getElementById("globe").style.height = "90%";
+                document.getElementById("variableLegend").style.display = "none";
+                // Set the default base map to Cesium Globe on mobile devices
+                document.getElementById("baseMap").value = "cesium";
+                // Ensure selectAll is unchecked by default
+                document.getElementById("selectAll").checked = false;
+                // Hide the controls
+                document.getElementById("controlButtons").style.display = "none";
+                // Make sure help is not displayed by default
+                closeHelp();
+                // Make legend invisible by default
+                document.getElementById("variableLegend").style.display = "none";
+            } else {
+                // It might have made more sense to set Esri/arcgis as default and change to Cesium on mobile, but...
+                // the above if statement bizzarely won't let me update the sliderdiv *and* set document.getElementById("cesium").checked = true;
+                document.getElementById("baseMap").value = "arcgis";
+                switchBaseMap();
+            }
+        });
 
-        // If there's a variable stored in the local storage, set the variable selection to that
+        function adjustScroll() {
+            const slider = document.getElementById('dateSlide');
+            const sliderDiv = document.getElementById('sliderdiv');
+            const max = slider.max - slider.min;
+            const percent = (slider.value - slider.min) / max;
+
+            // Calculate the new scroll position based on the slider's value
+            const maxScrollLeft = sliderDiv.scrollWidth - sliderDiv.clientWidth;
+            const newScrollLeft = percent * maxScrollLeft;
+
+            sliderDiv.scrollLeft = newScrollLeft;
+        }
+        
+        if (localStorage.getItem('categorical_variables')) {
+            var categorical_variables = JSON.parse(localStorage.getItem('categorical_variables'));
+        } else {
+            var categorical_variables = {{ categorical_variables | safe }};
+        };
+
+        // If there's a categorical variable stored in the local storage, set the categorical variable selection to that
         if (localStorage.getItem('variable')) {
-            document.getElementById('chooseVariable').value = localStorage.getItem('variable');
-            // If it's a categorical variable, set the categorical variable selection to that
             if (localStorage.getItem('variable') in categorical_variables) {
                 updateCategoricalVariableSelection(localStorage.getItem('variable')); 
             };
         }
+
+        var hierarchicalComplexityVariablesFull = ['Military Level', 'Administrative Level', 'Religious Level', 'Settlement Hierarchy'];
+        var hierarchicalComplexityVariables = ['military_level', 'administrative_level', 'religious_level', 'settlement_hierarchy'];
         
         var displayedShapes = [];
         var polityBorderWeight = 0;
@@ -250,6 +661,39 @@
             if (shape.linguistic_family) {
                 shape.linguistic_family = JSON.parse(shape.linguistic_family.replace(/'/g, '"'));
             }
+            if (shape.religious_tradition) {
+                shape.religious_tradition = JSON.parse(shape.religious_tradition.replace(/'/g, '"'));
+            }
+            if (shape.religion_genus) {
+                shape.religion_genus = JSON.parse(shape.religion_genus.replace(/'/g, '"'));
+            }
+            if (shape.religion_family) {
+                shape.religion_family = JSON.parse(shape.religion_family.replace(/'/g, '"'));
+            }
+            if (shape.religion) {
+                shape.religion = JSON.parse(shape.religion.replace(/'/g, '"'));
+            }
+            if (shape.alternate_religion_genus) {
+                shape.alternate_religion_genus = JSON.parse(shape.alternate_religion_genus.replace(/'/g, '"'));
+            }
+            if (shape.alternate_religion_family) {
+                shape.alternate_religion_family = JSON.parse(shape.alternate_religion_family.replace(/'/g, '"'));
+            }
+            if (shape.alternate_religion) {
+                shape.alternate_religion = JSON.parse(shape.alternate_religion.replace(/'/g, '"'));
+            }
+            if (shape.settlement_hierarchy) {
+                shape.settlement_hierarchy = JSON.parse(shape.settlement_hierarchy.replace(/'/g, '"'));
+            }
+            if (shape.religious_level) {
+                shape.religious_level = JSON.parse(shape.religious_level.replace(/'/g, '"'));
+            }
+            if (shape.military_level) {
+                shape.military_level = JSON.parse(shape.military_level.replace(/'/g, '"'));
+            }
+            if (shape.administrative_level) {
+                shape.administrative_level = JSON.parse(shape.administrative_level.replace(/'/g, '"'));
+            }
             // Any fields that end _dict should be converted to a dictionary from a string
             for (const [key, value] of Object.entries(shape)) {
                 if (key.endsWith('_dict')) {
@@ -280,9 +724,15 @@
         var countryShapeData;
 
         var allPolitiesLoaded = false;  // Used in storeYear()
+        var allVariablesLoaded = false;  
 
         var tick_years = {{ tick_years }};
         setSliderTicks(tick_years);
+
+        var highestSettlementHierarchy;
+        var highestReligiousLevel;
+        var highestMilitaryLevel;
+        var highestAdministrativeLevel;
 
         // Load all polity shapes and modern province/country shapes in background
         window.addEventListener('load', function () {
@@ -299,33 +749,42 @@
 
                         seshat_id_page_id = data.seshat_id_page_id;
                         allCapitalsInfo = data.all_capitals_info;
+                        document.getElementById('dateSlide').min = data.earliest_year;
+                        document.getElementById('dateSlide').max = data.latest_year;
+                        tick_years = JSON.parse(data.tick_years);
+                        setSliderTicks(tick_years);
                         plotPolities();
+                        allPolitiesLoaded = true;
                         document.getElementById('loadingIndicator').style.display = 'none';
-                        let enteredYear = document.getElementById('enterYear').value;
-                        if (displayYear != enteredYear) {
-                            return fetchData('/core/world_map_one_year/', enteredYear);
-                        } else {
-                            return fetch('/core/world_map_all/');
-                        }
+
+                        return fetch('/core/world_map_all_with_vars');
                     })
                     .then(response => response.json())
                     .then(data => {
-                        data.shapes
-                            .filter(shape => !shapesData.some(existingShape => existingShape.id === shape.id))
-                            .forEach(shape => {
-                                shape.weight = polityBorderWeight;
-                                shapesData.push(shape);
-                            });
+                        // Get data from world_map_all_with_vars
+                        let shapesDataWithVars = data.shapes.map(shape => {
+                            let existingShape = shapesData.find(existing => existing.id === shape.id);
+                            shape.weight = existingShape ? existingShape.weight : polityBorderWeight;
+                            return shape;
+                        });
 
-                        seshat_id_page_id = data.seshat_id_page_id;
-                        allCapitalsInfo = data.all_capitals_info;
+                        // Add the geom_json field from each shape in shapesData to the corresponding shape in shapesDataWithVars
+                        shapesDataWithVars.forEach(shape => {
+                            let existingShape = shapesData.find(existing => existing.id === shape.id);
+                            shape.geom_json = existingShape ? existingShape.geom_json : null;
+                        });
+
+                        shapesData = shapesDataWithVars;
+                        populateVariableDropdown(data.variables);
+                        document.getElementById('chooseVariable').disabled = false;
+                        categorical_variables = data.categorical_variables;
+                        updateCategoricalVariableSelection('language');  // Set the default categorical variable selection
+                        allVariablesLoaded = true;
                         plotPolities();
-                        document.getElementById('dateSlide').min = data.earliest_year;
-                        document.getElementById('dateSlide').max = data.latest_year;
-                        allPolitiesLoaded = true;
-                        tick_years = JSON.parse(data.tick_years);
-                        setSliderTicks(tick_years);
-                        document.getElementById('loadingIndicator').style.display = 'none';
+                        document.getElementById('variablesLoadingIndicator').style.display = 'none';
+
+                        // Get the highest values of the hierarchical complexity variables
+                        highestComplexityValues = data.highest_complexity_values;
 
                         return fetch('/core/provinces_and_countries');
                     })
@@ -347,54 +806,56 @@
                             };
                         });
 
-                        document.getElementById('baseMapCurrentLoadingIndicator').style.display = 'none';
-                        document.getElementById('baseMapCurrent').disabled = false;
+                        document.getElementById('baseMap').options[4].disabled = false;
                     });
             }
 
             var displayYear = {{ display_year }};
-            fetchData('/core/world_map_one_year/', displayYear);
+            fetchData('/core/world_map_all/', displayYear);
         });
 
-        var southWest = L.latLng(-89.98155760646617, -180),
-            northEast = L.latLng(89.99346179538875, 180),
-            bounds = L.latLngBounds(southWest, northEast);
+        var map = createMap();
+        var accessToken = "{{ CESIUM_ION_ACCESS_TOKEN }}";
+        var viewer = createGlobe(accessToken);
 
-        var map = L.map('map', {
-            minZoom: 2,
-            maxBounds: bounds,
-            maxBoundsViscosity: 1.0
-        }).setView([0, 0], 2);
+        var baseLayers = createBaseLayers();
 
-        var baseLayers = {
-            "carto": L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png'),
-            "osm": L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png')
-        };
-
-        // Select carto as the default base layer
-        var currentLayer = baseLayers.carto.addTo(map);
+        // Select arcgis (Esri) as the default base layer
+        var currentLayer = baseLayers.arcgis.addTo(map);
         var provinceLayers = []; // Keep track of province layers to remove them later
+
+        // Set the default base map to Esri World Imagery
+        switchBaseMap();
+
+        // Open the help popup by default
+        toggleHelp();
 
         // Note: these are the choices for the variable values as encoded in sc.models
         // Note: uncoded and no seshat page are both now set to the same colour
         // Note: if you modify this, you should check that updateLegend() is consistent (found in map_functions.js)
         let variableColourMapping = {
-            'present': 'green',
-            'absent': 'red',
+            'present': '#82c1c1',
+            'absent': '#ff9c9c',
             'P~A': 'orange',
-            'A~P': 'blue',
-            'unknown': 'yellow',
-            'uncoded': 'grey',
-            'no seshat page': 'grey'
+            'A~P': '#ffc68c',
+            'unknown': 'slategray',
+            'uncoded': 'silver',
+            'no seshat page': 'silver'
         };
 
         let oneLanguageColourMapping = {
-            'Present exclusively': 'green',
-            'Present': '#13d446',
-            'Absent': 'red',
-            'Unknown': 'yellow',
-            'Uncoded': 'grey',
-            'No Seshat page': 'grey'
+            'Present exclusively': 'blue',
+            'Present': '#82c1c1',
+            'Absent': '#ff9c9c',
+            'Unknown': 'slategray',
+            'Uncoded': 'silver',
+            'No Seshat page': 'silver'
+        };
+
+        let hierarchicalComplexityColourMapping = {
+            'min': '#0000FF', // blue
+            'max': '#FF0000', // red
+            'Uncoded': 'silver'
         };
 
         function switchBaseMapWorldMap() {
@@ -412,24 +873,46 @@
         function plotPolities() {  // This function is defined differently in the polity_map template
 
             var variable = document.getElementById('chooseVariable').value;
+
+            if (variable != 'polity') {
+                // Ensure hideUnselected is unchecked if the variable is not polity
+                document.getElementById('hideUnselected').checked = false;
+            }
+
             var selectedYear = document.getElementById('dateSlide').value;
             var opacity = document.getElementById('opacitySlide').value;
+            var atLeastOnePolityHighlighted = false;
+            var selectedMap = document.getElementById('baseMap').value;
+            var popup = document.getElementById('popup');
+            var hideUnselected = document.getElementById('hideUnselected').checked;
+            var selectAll = document.getElementById('selectAll').checked;
+            var playButton = document.getElementById('playButton');
+            var settings = document.getElementById('settings');
+            var help = document.getElementById('help');
+            var displayComponent = document.getElementById('switchPolitiesComponents').value;
+
+            // If displayComponent is 'supra-polities', show the suprapolitiesOnlyDiv
+            if (displayComponent == 'supra-polities') {
+                document.getElementById('suprapolitiesOnlyDiv').style.display = 'block';
+            } else {
+                document.getElementById('suprapolitiesOnlyDiv').style.display = 'none';
+            }
+
+            // If not all polities loaded and the url year does not match the selected year, restore the loading indicator
+            if (!allPolitiesLoaded) {
+                var initialDisplayYear = {{ display_year }};
+                if (selectedYear != initialDisplayYear) {
+                    document.getElementById('loadingIndicator').style.display = 'block';
+                }
+            }
 
             // If variable has changed from the previous selection
             if (localStorage.getItem('variable') != variable) {
                 // Update previously selected variable button
                 document.getElementById('previouslySelectedVariable').setAttribute('variableSelection', localStorage.getItem('variable'));
-
-                // Set the text of the previously selected variable button
-                // Note: we decided to not use the variabled name and instead keep the button text consistent
-                // if (localStorage.getItem('variable') in categorical_variables || localStorage.getItem('variable') == 'polity'){
-                //     // Categorical variables don't have a full name so we need to modify TODO: Make this more consistent
-                //     document.getElementById('previouslySelectedVariable').innerHTML = localStorage.getItem('variable').replace(/_/g, ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-                // } else {
-                //     document.getElementById('previouslySelectedVariable').innerHTML = localStorage.getItem('variable')
-                // }
-
-                document.getElementById('previouslySelectedVariableFieldset').style.display = 'block';
+                if(allVariablesLoaded){
+                    document.getElementById('previouslySelectedVariable').style.display = 'inline-block';
+                }
             }
 
             // If the variable is categorical, show the categorical variable selection dropdown
@@ -443,12 +926,20 @@
                 document.getElementById('chooseCategoricalVariableSelectionFieldset').style.display = 'none';
             }
 
-            updateLegend();
+            // Show the switchPolitiesComponents dropdown if the variable is polity
+            if (variable == 'polity') {
+                document.getElementById('switchPoliticalBoundariesFieldset').style.display = 'block';
+            } else {
+                document.getElementById('switchPoliticalBoundariesFieldset').style.display = 'none';
+            }
 
             // Load capital info if not already loaded
             if (typeof allCapitalsInfo === 'undefined') {
                 var allCapitalsInfo = {{ all_capitals_info | safe }};
             };
+
+            // Remove all existing data sources from the viewer
+            viewer.dataSources.removeAll();
 
             // Remove all existing layers from the map
             map.eachLayer(function (layer) {
@@ -457,34 +948,57 @@
                 }
             });
 
+            // Hide the viewer or map div depending on the selected base map
+            if (selectedMap !== 'cesium') {
+                document.getElementById('globe').style.display = 'none';
+                document.getElementById('map').style.display = 'block';
+            } else {
+                document.getElementById('map').style.display = 'none';
+                document.getElementById('globe').style.display = 'block';
+            }
+
             // Convert to int, because for some reason JS converts it to a string
             var selectedYearInt = parseInt(selectedYear);
             // Add shapes to the map
             // Don't plot them if "Base map only" checkbox selected
-            var dontPlotMeBecauseImInAUnion = [];
             if (!document.getElementById('baseMapOnly').checked){
-                
-                // if there is a ';' in the seshat_id, it is inside a personal union or meta-polity, don't plot it when we are plotting the union
-                // so split the seshat_id by ';' and add each to the dontPlotMeBecauseImInAUnion list, when the year is inside the union period
-                if (variable == 'polity') {
-                    shapesData.forEach(function (shape) {
-                        if (shape.seshat_id.includes(';') && (parseInt(shape.start_year) <= selectedYearInt && parseInt(shape.end_year) >= selectedYearInt)) {
-                            var these_seshat_ids = shape.seshat_id.split(';');
-                            these_seshat_ids.forEach(function (this_seshat_id) {
-                                dontPlotMeBecauseImInAUnion.push(this_seshat_id);
-                            });
-                        };
-                    });
-                };
 
                 // Iterate through shapesData and plot the shapes
                 shapesData.forEach(function (shape) {
 
                     // Set weight and colour based on the variable
-                    if (variable == 'polity') {  
+                    if (variable == 'polity') {
+                        if(selectAll){
+                            shape.weight = polityBorderWeightSelected;
+                        }
                         shapeWeight = shape.weight;
                         shapeColour = shape.colour;
 
+                        // TODO: Continue developing this logic when working on issue #224
+                        // if (shape.supra_polity_relations && shape.supra_polity_relations.length > 0 && displayComponent == 'supra-polities'){
+                        //     if (shape.supra_polity_relations.some(relation => relation.other_polity_is_child)){
+                        //         shapeColour = shape.colour;
+                        //     } else if (shape.supra_polity_relations.some(relation => relation.supra_polity_relations == 'vassalage' || relation.supra_polity_relations == 'nominal allegiance')){
+                        //         shapeColour = shape.supra_polity_relations.find(relation => relation.supra_polity_relations == 'vassalage' || relation.supra_polity_relations == 'nominal allegiance').colour;
+                        //     } else if (shape.supra_polity_relations.some(relation => relation.supra_polity_relations == 'personal union' || relation.supra_polity_relations == 'alliance' || relation.supra_polity_relations == 'unknown'  || relation.supra_polity_relations == 'uncoded')){
+                        //         colourList = shape.supra_polity_relations.map(relation => relation.colour);
+                        //         colourList.push(shape.colour);
+                        //         colourList.sort();
+                        //         shapeColour = colourList[0];
+                        //     }
+                        // }
+                    // Hierarchical complexity variables
+                    } else if (hierarchicalComplexityVariablesFull.includes(variable)) {
+                        shapeWeight = polityBorderWeightSelected;
+                        let variable_underscore = variable.toLowerCase().replace(' ', '_');
+                        // Get the maximum value of the hierarchical complexity variable
+                        let hierarchicalVariableMaxValue = highestComplexityValues[variable_underscore];
+                        // Calculate the colour based highest of the from and to values
+                        if (shape[variable_underscore][1] != 'None' && shape[variable_underscore][1] != null) {  // If the to value is not None, use it since it is the highest
+                            shapeColour = hierarchicalComplexityColour(hierarchicalVariableMaxValue, shape[variable_underscore][1]);
+                        } else { // If the to value is None, use the from value (even if it is None)
+                            shapeColour = hierarchicalComplexityColour(hierarchicalVariableMaxValue, shape[variable_underscore][0]);
+                        }
                     } else if (variable in categorical_variables){
                         shapeWeight = polityBorderWeightSelected;
                         // If the shape has a dictionary for the variable the key of the dict is the variable value and the value is a list of start and end years.
@@ -550,9 +1064,14 @@
                         }
                     }
 
-                    // If the shape spans the selected year
-                    // Ignore shapes that are in a union during this year (because we are plotting the union)
-                    if ((parseInt(shape.start_year) <= selectedYearInt && parseInt(shape.end_year) >= selectedYearInt) && !dontPlotMeBecauseImInAUnion.includes(shape.seshat_id)) {
+                    // If the shape spans the selected year and should be displayed according to the shouldDisplayComponent() function
+                    if ((parseInt(shape.start_year) <= selectedYearInt && parseInt(shape.end_year) >= selectedYearInt)
+                        && shouldDisplayComponent(displayComponent, shape)
+                    ) {
+
+                        if (shapeWeight > 0){
+                            atLeastOnePolityHighlighted = true;
+                        }
 
                         // Format the area float
                         const formattedArea = parseFloat(shape.area).toLocaleString('en-US', {
@@ -568,7 +1087,7 @@
                             displaystart_year = shape.polity_start_year + ' CE';
                         }
 
-                        if (parseInt(shape.polity_end_year) == {{ latest_year }}){
+                        if (parseInt(shape.polity_end_year) == {{ last_history_year }}){
                             displayend_year = 'Present';
                         } else {
                             if (parseInt(shape.polity_end_year) < 0) {
@@ -578,310 +1097,531 @@
                             }
                         }
 
-                        // Add shape
-                        var geoJSONLayer = L.geoJSON(JSON.parse(shape.geom_json), {
-                            style: function (feature) {
-                                // Create the style object
-                                var style = {
-                                    fillColor: shapeColour,        // Set the fill color
-                                    weight: shapeWeight,          // Set the border weight
-                                    fillOpacity: opacity         // Set the fill opacity
-                                };
-                                // Set the border color
-                                if (shape[variable] == 'unknown' || shape[variable] == 'Unknown'){
-                                    style.color = 'black';
-                                } else {
-                                    style.color = shapeColour;
-                                }
-                                return style;
-                            },
-                            onEachFeature: function (feature, layer) {
-                                // Add seshat_id to the layer and add a blank string if it doesn't exist
-                                layer.feature.properties.seshat_id = shape.seshat_id || '';
-                                // Add polity name to the layer
-                                layer.feature.properties.polity = shape.polity;
+                        // Create the popup content
+                        var popupContent = ``;
+                        popupContent = popupContent + `
+                            <table>
+                                <tr>
+                                    <th>${shape.name}</th>
+                                    <th></th>
+                                </tr>
+                        `;
+                        var popupContentMini = popupContent;
+                        popupContentMini = popupContentMini + `
+                            </table>
+                        `;
 
-                                var popupContent = `
-                                    <table>
-                                        <tr>
-                                            <th>${shape.polity}</th>
-                                            <th></th>
-                                        </tr>
+                        if (shape.seshat_id in seshat_id_page_id) {
+                            var polityId = seshat_id_page_id[shape.seshat_id]['id'];
+                            longName = seshat_id_page_id[shape.seshat_id]['long_name'];
+                            if (longName == '') {
+                                longName = '[Page empty]'
+                            }
+                            if (selectedMap == 'cesium'){
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Seshat page</td>
+                                        <td>${longName} (${shape.seshat_id})</td>
+                                    </tr>
                                 `;
-                                if (shape.polity != shape.name) {
-                                    popupContent = popupContent + `
-                                        <tr>
-                                            <td>Component</td>
-                                            <td>${shape.name}</td>
-                                        </tr>
-                                    `;
-                                }
-                                if (shape.seshat_id in seshat_id_page_id) {
-                                    longName = seshat_id_page_id[shape.seshat_id]['long_name'];
-                                    if (longName == ''){
-                                        longName = '[Page empty]'
-                                    }
-                                    popupContent = popupContent + `
-                                        <tr>
-                                            <td>Seshat Page</td>
-                                            <td>${longName} (${shape.seshat_id})</td>
-                                        </tr>
-                                    `;
-                                }
+                            } else {
                                 popupContent = popupContent + `
                                         <tr>
-                                            <td>Duration</td>
-                                            <td>${displaystart_year} to ${displayend_year}</td>
+                                            <td>Seshat page</td>
+                                            <td><a href="/core/polity/${polityId}" target="_blank">${longName} (${shape.seshat_id})</a></td>
                                         </tr>
-                                        <tr>
-                                            <td>Area (est.)</td>
-                                            <td>${formattedArea} Km<sup>2</sup></td>
-                                        </tr>
-                                `;
-                                // Absent/present variables
-                                if (variable != 'polity' && !categorical_variables.hasOwnProperty(variable)) {
-                                    if (shape[variable + '_dict']) {
-                                        // Iterate through key/values in the dictionary
-                                        var counter = 0;
-                                        for (const [key, value] of Object.entries(shape[variable + '_dict'])) {
-                                            let variableStartYear = value[0];
-                                            let variableEndYear = value[1];
-                                            let variable_value = longAbsentPresentVarName(key);
-                                            // If startYear or endYear are None, set them to the polity start year or end year
-                                            // Format the years to BCE/CE
-                                            if (variableStartYear == 'None' || variableStartYear == null) {
-                                                variableStartYear = displaystart_year;
-                                            } else {
-                                                if (variableStartYear < 0) {
-                                                    variableStartYear = Math.abs(variableStartYear) + ' BCE';
-                                                } else {
-                                                    variableStartYear = variableStartYear + ' CE';
-                                                }
-                                            }
-                                            if (variableEndYear == 'None' || variableEndYear == null) {
-                                                variableEndYear = displayend_year;
-                                            } else {
-                                                if (variableEndYear == {{ latest_year }}){
-                                                    variableEndYear = 'Present';
-                                                } else {
-                                                    if (variableEndYear < 0) {
-                                                        variableEndYear = Math.abs(variableEndYear) + ' BCE';
-                                                    } else {
-                                                        variableEndYear = variableEndYear + ' CE';
-                                                    }
-                                                }
-                                            }      
-                                            if (counter == 0) {
-                                                popupContent = popupContent + `
-                                                    <tr>
-                                                        <td>${variable}</td>
-                                                        <td>${variable_value} from ${variableStartYear} to ${variableEndYear}</td>
-                                                    </tr>
-                                                `;
-                                            } else {                            
-                                                popupContent = popupContent + `
-                                                    <tr>
-                                                        <td></td>
-                                                        <td>${variable_value} from ${variableStartYear} to ${variableEndYear}</td>
-                                                    </tr>
-                                                `;
-                                            }
-                                            counter++;
+                                    `;
+                            }
+                        }
+
+                        // This code is commented out because Supra-polities from the Cliopatria GeoJSON with multiple Seshat IDs are not currently being loaded into the database
+
+                        // } else if (shape.seshat_id.includes(';')) {
+                        //     var polityIds = shape.seshat_id.split(';');
+                        //     var polityLinks = '';
+                        //     for (var i = 0; i < polityIds.length; i++) {
+                        //         if (polityIds[i] in seshat_id_page_id) {
+                        //             var polityId = seshat_id_page_id[polityIds[i]]['id'];
+                        //             longName = seshat_id_page_id[polityIds[i]]['long_name'];
+                        //             if (longName == '') {
+                        //                 longName = '[Page empty]'
+                        //             }
+                        //             if (selectedMap == 'cesium') {
+                        //                 polityLinks = polityLinks + `${longName} (${polityIds[i]})<br>`;
+                        //             } else {
+                        //                 polityLinks = polityLinks + `<a href="/core/polity/${polityId}" target="_blank">${longName} (${polityIds[i]})</a><br>`;
+                        //             }
+                        //         }
+                        //     }
+                        //     popupContent = popupContent + `
+                        //             <tr>
+                        //                 <td>Seshat pages</td>
+                        //                 <td>${polityLinks}</td>
+                        //             </tr>
+                        //         `;
+                        // }
+
+                        let wiki_page = 'https://en.wikipedia.org/wiki/' + shape.wikipedia_name.replace(/ /g, '_');
+                        popupContent = popupContent + `
+                            <tr>
+                                <td>Wikipedia page</td>
+                                <td><a href="${wiki_page}" target="_blank">${shape.wikipedia_name}</a></td>
+                            </tr>
+                        `;
+
+                        popupContent = popupContent + `
+                                <tr>
+                                    <td>Duration</td>
+                                    <td>${displaystart_year} to ${displayend_year}</td>
+                                </tr>
+                                <tr>
+                                    <td>Area (est.)</td>
+                                    <td>${formattedArea} Km<sup>2</sup></td>
+                                </tr>
+                        `;
+                        // Absent/present variables
+                        if (variable != 'polity' && !categorical_variables.hasOwnProperty(variable) && !hierarchicalComplexityVariablesFull.includes(variable)) {
+                            if (shape[variable + '_dict']) {
+                                // Iterate through key/values in the dictionary
+                                var counter = 0;
+                                for (const [key, value] of Object.entries(shape[variable + '_dict'])) {
+                                    let variableStartYear = value[0];
+                                    let variableEndYear = value[1];
+                                    let variable_value = longAbsentPresentVarName(key);
+                                    // If startYear or endYear are None, set them to the polity start year or end year
+                                    // Format the years to BCE/CE
+                                    if (variableStartYear == 'None' || variableStartYear == null) {
+                                        variableStartYear = displaystart_year;
+                                    } else {
+                                        if (variableStartYear < 0) {
+                                            variableStartYear = Math.abs(variableStartYear) + ' BCE';
+                                        } else {
+                                            variableStartYear = variableStartYear + ' CE';
                                         }
+                                    }
+                                    if (variableEndYear == 'None' || variableEndYear == null) {
+                                        variableEndYear = displayend_year;
+                                    } else {
+                                        if (variableEndYear == {{ last_history_year }}) {
+                                            variableEndYear = 'Present';
+                                        } else {
+                                            if (variableEndYear < 0) {
+                                                variableEndYear = Math.abs(variableEndYear) + ' BCE';
+                                            } else {
+                                                variableEndYear = variableEndYear + ' CE';
+                                            }
+                                        }
+                                    }
+                                    if (counter == 0) {
+                                        popupContent = popupContent + `
+                                            <tr>
+                                                <td>${variable}</td>
+                                                <td>${variable_value} from ${variableStartYear} to ${variableEndYear}</td>
+                                            </tr>
+                                        `;
                                     } else {
                                         popupContent = popupContent + `
                                             <tr>
-                                                <td><span style="text-transform: capitalize;">${variable}</span></td>
-                                                <td><span style="text-transform: capitalize;">${shape[variable]}</span></td>
+                                                <td></td>
+                                                <td>${variable_value} from ${variableStartYear} to ${variableEndYear}</td>
                                             </tr>
                                         `;
                                     }
+                                    counter++;
                                 }
-                                if (variable == 'language' || variable == 'linguistic_family' || variable == 'language_genus') {
-                                    // TODO: if these variables are populated start to get entries for years,
-                                    // this will need to be updated to use shape[variable + '_dict'] as done above for absent/present variables
-                                    // Note: the actual colouring of the shapes is done in the style function above and this is already set up to handle the dictionaries
-                                    popupContent = popupContent + `
-                                        <tr>
-                                            <td>Languages</td>
-                                            <td><span style="text-transform: capitalize;">${shape.language.join(', ')}</span></td>
-                                        </tr>
-                                        <tr>
-                                            <td>Language Genus</td>
-                                            <td><span style="text-transform: capitalize;">${shape.language_genus.join(', ')}</span></td>
-                                        </tr>
-                                        <tr>
-                                            <td>Linguistic Family</td>
-                                            <td><span style="text-transform: capitalize;">${shape.linguistic_family.join(', ')}</span></td>
-                                        </tr>
-                                    `;
-                                }
-                                if (allCapitalsInfo[shape.seshat_id]) {
-                                    if (allCapitalsInfo[shape.seshat_id]['year_from'] <= selectedYearInt && allCapitalsInfo[shape.seshat_id]['year_to'] >= selectedYearInt) {
-                                        popupContent = popupContent + `
-                                            <tr>
-                                                <td>Capital: </td>
-                                                <td>${allCapitalsInfo[shape.seshat_id].map(capital => capital.capital).join(', ')}</td>
-                                            </tr>
-                                        `;
-                                    
-                                        popupContent = popupContent + `
+                            } else {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td><span style="text-transform: capitalize;">${variable}</span></td>
+                                        <td><span style="text-transform: capitalize;">${shape[variable]}</span></td>
+                                    </tr>
+                                `;
+                            }
+                        }
+                        if (variable == 'language' || variable == 'linguistic_family' || variable == 'language_genus') {
+                            // TODO: if these variables are populated start to get entries for years,
+                            // this will need to be updated to use shape[variable + '_dict'] as done above for absent/present variables
+                            // Note: the actual colouring of the shapes is done in the style function above and this is already set up to handle the dictionaries
+                            popupContent = popupContent + `
+                                    <tr>
+                                        <td>Languages</td>
+                                        <td><span style="text-transform: capitalize;">${shape.language.join(', ')}</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Language Genus</td>
+                                        <td><span style="text-transform: capitalize;">${shape.language_genus.join(', ')}</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Linguistic Family</td>
+                                        <td><span style="text-transform: capitalize;">${shape.linguistic_family.join(', ')}</span></td>
+                                    </tr>
+                                `;
+                        }
+                        if (variable == 'religious_tradition' || variable == 'religion' || variable == 'religion_family' || variable == 'religion_genus' || variable == 'alternate_religion' || variable == 'alternate_religion_family' || variable == 'alternate_religion_genus') {
+                            popupContent = popupContent + `
+                                <tr>
+                                    <td>Religious Traditions</td>
+                                    <td><span style="text-transform: capitalize;">${shape.religious_tradition}</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Religions</td>
+                                    <td><span style="text-transform: capitalize;">${shape.religion.join(', ')}</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Religion Genus</td>
+                                    <td><span style="text-transform: capitalize;">${shape.religion_genus.join(', ')}</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Religion Family</td>
+                                    <td><span style="text-transform: capitalize;">${shape.religion_family.join(', ')}</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Alternate Religions</td>
+                                    <td><span style="text-transform: capitalize;">${shape.alternate_religion.join(', ')}</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Alternate Religion Genus</td>
+                                    <td><span style="text-transform: capitalize;">${shape.alternate_religion_genus.join(', ')}</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Alternate Religion Family</td>
+                                    <td><span style="text-transform: capitalize;">${shape.alternate_religion_family.join(', ')}</span></td>
+                                </tr>
+                            `;
+                        }
+                        if (variable == 'Settlement Hierarchy') {
+                            if (shape.settlement_hierarchy.length == 0 || ((shape.settlement_hierarchy[0] == 'None' || shape.settlement_hierarchy[0] == null) && (shape.settlement_hierarchy[1] == 'None' || shape.settlement_hierarchy[1] == null))) { 
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Settlement Hierarchy</td>
+                                        <td><span>Uncoded</span></td>
+                                    </tr>
+                                `;
+                            } else if (shape.settlement_hierarchy[0] == shape.settlement_hierarchy[1] || shape.settlement_hierarchy[1] == 'None' || shape.settlement_hierarchy[1] == null) {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Settlement Hierarchy</td>
+                                        <td><span">${shape.settlement_hierarchy[0]}</span></td>
+                                    </tr>
+                                `;
+                            } else {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Settlement Hierarchy</td>
+                                        <td><span">${shape.settlement_hierarchy[0]} to ${shape.settlement_hierarchy[1]}</span></td>
+                                    </tr>
+                                `;
+                            }
+                        }
+                        if (variable == 'Religious Level') {
+                            if (shape.religious_level.length == 0 || ((shape.religious_level[0] == 'None' || shape.religious_level[0] == null) && (shape.religious_level[1] == 'None' || shape.religious_level[1] == null))) {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Religious Level</td>
+                                        <td><span>Uncoded</span></td>
+                                    </tr>
+                                `;
+                            } else if (shape.religious_level[0] == shape.religious_level[1] || shape.religious_level[1] == 'None' || shape.religious_level[1] == null) {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Religious Level</td>
+                                        <td><span>${shape.religious_level[0]}</span></td>
+                                    </tr>
+                                `;
+                            } else {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Religious Level</td>
+                                        <td><span>${shape.religious_level[0]} to ${shape.religious_level[1]}</span></td>
+                                    </tr>
+                                `;
+                            }
+                        }
+                        if (variable == 'Military Level') {
+                            if (shape.military_level.length == 0 || ((shape.military_level[0] == 'None' || shape.military_level[0] == null) && (shape.military_level[1] == 'None' || shape.military_level[1] == null))) {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Military Level</td>
+                                        <td><span>Uncoded</span></td>
+                                    </tr>
+                                `;
+                            } else if (shape.military_level[0] == shape.military_level[1] || shape.military_level[1] == 'None' || shape.military_level[1] == null) {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Military Level</td>
+                                        <td><span>${shape.military_level[0]}</span></td>
+                                    </tr>
+                                `;
+                            } else {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Military Level</td>
+                                        <td><span>${shape.military_level[0]} to ${shape.military_level[1]}</span></td>
+                                    </tr>
+                                `;
+                            }
+                        }
+                        if (variable == 'Administrative Level') {
+                            if (shape.administrative_level.length == 0 || ((shape.administrative_level[0] == 'None' || shape.administrative_level[0] == null) && (shape.administrative_level[1] == 'None' || shape.administrative_level[1] == null))) {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Administrative Level</td>
+                                        <td><span>Uncoded</span></td>
+                                    </tr>
+                                `;
+                            } else if (shape.administrative_level[0] == shape.administrative_level[1] || shape.administrative_level[1] == 'None' || shape.administrative_level[1] == null) {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Administrative Level</td>
+                                        <td><span>${shape.administrative_level[0]}</span></td>
+                                    </tr>
+                                `;
+                            } else {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Administrative Level</td>
+                                        <td><span>${shape.administrative_level[0]} to ${shape.administrative_level[1]}</span></td>
+                                    </tr>
+                                `;
+                            }
+                        }
+                        if (allCapitalsInfo[shape.seshat_id]) {
+                            if (allCapitalsInfo[shape.seshat_id]['year_from'] <= selectedYearInt && allCapitalsInfo[shape.seshat_id]['year_to'] >= selectedYearInt) {
+                                popupContent = popupContent + `
+                                    <tr>
+                                        <td>Capital: </td>
+                                        <td>${allCapitalsInfo[shape.seshat_id].map(capital => capital.capital).join(', ')}</td>
+                                    </tr>
+                                `;
+
+                                popupContent = popupContent + `
                                                 <tr>
                                                     <td>Capital: </td>
                                                     <td>${allCapitalsInfo[shape.seshat_id].map(capital => capital.capital).join(', ')}</td>
                                                 </tr>
                                             `;
-                                    };
-                                };
-                                popupContent = popupContent + `</table>`;
-                                layer.bindPopup(popupContent);
+                            };
+                        };
+                        popupContent = popupContent + `</table>`;
 
-                                // Listen for the click event on the layer
-                                layer.on('click', function (e) {            
-                                    if (variable == 'polity'){
-                                        if (shape.weight === 0) {
-                                            // Increase the weight of the clicked layer
-                                            newWeight = polityBorderWeightSelected;
-                                            this.setStyle({
-                                                weight: newWeight
-                                            });
-                                            // Open the popup
-                                            layer.openPopup();
-                                        } else {
-                                            // Decrease the weight of the clicked layer
-                                            newWeight = polityBorderWeight;
-                                            // Close the popup
-                                            layer.closePopup();
+                        if (selectedMap === 'cesium') {
+
+                            popup.altContent = '';
+                            popup.style.display = 'none';
+
+                            if (variable == 'polity') {
+                                document.getElementById('variableLegend').innerHTML = '';
+                            };
+                        
+                            // Parse the GeoJSON data
+                            var geoJsonData = JSON.parse(shape.geom_json);
+
+                            // Just use the name for the popup content on mobile
+                            if(onMobile){
+                                popupContent = shape.name;
+                            };
+                        
+                            // Load the GeoJSON data
+                            Cesium.GeoJsonDataSource.load(geoJsonData, {
+                                stroke: Cesium.Color.fromCssColorString(shapeColour),
+                                fill: Cesium.Color.fromCssColorString(shapeColour).withAlpha(opacity),
+                                strokeWidth: 2
+                            }).then(function (dataSource) {
+                                // Add the data source to the viewer
+                                viewer.dataSources.add(dataSource);
+
+                                // Bind popups to the features
+                                dataSource.entities.values.forEach(function (entity) {
+                                    entity.description = new Cesium.ConstantProperty(popupContent);
+                                });
+                        
+                                // Update the displayedShapes array
+                                if (displayedShapes.indexOf(shape.name) === -1) {
+                                    displayedShapes.push(shape.name);
+                                }
+                        
+                                // Adjust the viewer so we get a nice spin of the globe
+                                viewer.flyTo(dataSource, {
+                                    offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-90), viewer.camera.positionCartographic.height)
+                                });
+                        
+                            }).catch(function (error) {
+                                console.error('Error loading GeoJSON data: ', error);
+                            });
+                        
+                        } else {
+
+                            // If minimised, popupcontent will only show the polity name
+                            popupContent = `<div class="popup-container">` + popupContent + `<button id="minbutton" class="minButton" onclick="minimisePopup()">➖</button></div>`;
+                            popupContentMini = `<div class="popup-container">` + popupContentMini + `<button id="minbutton" class="minButton" onclick="minimisePopup()">▼</button></div>`;
+                            popup.innerHTML = popupContentMini;
+                        
+                            // Add shape
+                            if(shape.weight > 0 || !hideUnselected){
+                                var geoJSONLayer = L.geoJSON(JSON.parse(shape.geom_json), {
+                                    style: function (feature) {
+                                        // Create the style object
+                                        var style = {
+                                            fillColor: shapeColour,        // Set the fill color
+                                            weight: shapeWeight,          // Set the border weight
+                                            fillOpacity: opacity         // Set the fill opacity
                                         };
-                                        // Update weights in this layer and others of the same polity
-                                        map.eachLayer(function (layer) {
-                                            if (layer.feature && layer.feature.properties && layer.feature.properties.polity === shape.polity ) {
-                                                layer.setStyle({
-                                                    weight: newWeight
-                                                });
+                                        // Set the border color
+                                        if (shape[variable] == 'unknown' || shape[variable] == 'Unknown'){
+                                            style.color = 'black';
+                                        } else {
+                                            style.color = shapeColour;
+                                        }
+                                        return style;
+                                    },
+                                    onEachFeature: function (feature, layer) {
+                                        // Add seshat_id to the layer and add a blank string if it doesn't exist
+                                        layer.feature.properties.seshat_id = shape.seshat_id || '';
+                                        // Add polity name to the layer
+                                        layer.feature.properties.name = shape.name;
+                                        // Add the colour to the layer
+                                        layer.feature.properties.colour = shapeColour;
+                            
+                                        // Add the popup for the initially selected polity
+                                        if (shape.weight > 0) {
+                                            popup.style.display = 'block';
+                                            // Add the popup to the popup div
+                                            popup.altContent = popupContent;
+                                            popup.innerHTML = popupContentMini;
+                                            // Set the border colour of the popup div
+                                            popup.style.borderColor = layer.feature.properties.colour;
+                                            // Increase the border width of the popup div
+                                            popup.style.borderWidth = '4px';
+                                        };
+
+                                        var isClicked = false; // Flag to track if the layer was clicked
+                                        var previousPopupContent = '';
+                                        var previousPopupContentMini = '';
+                                        var previousPopupBorderColor = '';
+                                        var previousPopupBorderWidth = '';
+
+                                        function handleMouseover(e, layer, popupContent, popupContentMini) {
+                                            // Store the previous state of the popup
+                                            previousPopupContent = popup.altContent;
+                                            previousPopupContentMini = popup.innerHTML;
+                                            previousPopupBorderColor = popup.style.borderColor;
+                                            previousPopupBorderWidth = popup.style.borderWidth;
+
+                                            // Update the popup with new content, but only show it if the settings or help divs are not displayed
+                                            if (document.getElementById("settings").style.display == "none" && document.getElementById("help").style.display == "none") {
+                                                popup.style.display = 'block';
                                             }
-                                        });
-                                        // Update weights in shapesData
-                                        var i = 0;
-                                        shapesData.forEach(function (shape2) {
-                                            if (shape2.polity === shape.polity) {                                           
-                                                shapesData[i]['weight'] = newWeight;
+                                            popup.altContent = popupContent;
+                                            popup.innerHTML = popupContentMini;
+                                            popup.style.borderColor = layer.feature.properties.colour;
+                                            popup.style.borderWidth = '4px';
+                                        }
+
+                                        function handleMouseout() {
+                                            // Revert the popup to the previous state only if the layer was not clicked
+                                            if (!isClicked) {
+                                                popup.altContent = previousPopupContent;
+                                                popup.innerHTML = previousPopupContentMini;
+                                                popup.style.borderColor = previousPopupBorderColor;
+                                                popup.style.borderWidth = previousPopupBorderWidth;
                                             }
-                                            // Set the weight for shapes with multiple seshat_ids e.g. personal unions
-                                            if (shape2.seshat_id.includes(shape.seshat_id) && shape2.seshat_id.includes(';') && shape2.seshat_id != shape.seshat_id) {
-                                                shapesData[i]['weight'] = newWeight;
-                                                // Split shape2.seshat_id into an array of seshat_ids
-                                                var seshat_ids = shape2.seshat_id.split(';');
-                                                // Update the weight of the corresponding layer
+                                        }
+
+                                        function handleLayerInteraction(e, layer, shape, variable, popupContent, popupContentMini, polityBorderWeightSelected, polityBorderWeight, shapesData, updateLegend, isClick) {
+                                            let newWeight;
+                                            document.getElementById('variableLegend').style.display = 'block';
+                                            if (variable == 'polity') {
+                                                if (shape.weight === 0) {
+                                                    // Increase the weight of the clicked layer
+                                                    newWeight = polityBorderWeightSelected;
+                                                    layer.setStyle({
+                                                        weight: newWeight
+                                                    });
+                                                    if (settings.style.display == "block" || help.style.display == "block") {
+                                                        popup.style.display = 'none';
+                                                    } else {
+                                                        popup.style.display = 'block';
+                                                    }
+                                                    // Add the popup to the popup div
+                                                    popup.altContent = popupContent;
+                                                    popup.innerHTML = popupContentMini;
+                                                    // Set the border colour of the popup div
+                                                    popup.style.borderColor = layer.feature.properties.colour;
+                                                    // Increase the border width of the popup div
+                                                    popup.style.borderWidth = '4px';
+                                                } else {
+                                                    // Decrease the weight of the clicked layer
+                                                    newWeight = polityBorderWeight;
+                                                    // Remove the popup from the popup div
+                                                    popup.altContent = '';
+                                                    popup.style.display = 'none';
+                                                }
+                                                // Update weights in this layer and others of the same polity
                                                 map.eachLayer(function (layer) {
-                                                    if (layer.feature && layer.feature.properties && seshat_ids.includes(layer.feature.properties.seshat_id)) {
+                                                    if (layer.feature && layer.feature.properties && layer.feature.properties.name === shape.name) {
                                                         layer.setStyle({
                                                             weight: newWeight
                                                         });
-                                                        j = 0;
-                                                        shapesData.forEach(function (shape3) {
-                                                            if (layer.feature.properties.seshat_id === shape3.seshat_id) {
-                                                                shapesData[j]['weight'] = newWeight;
-                                                            }
-                                                            j++;
-                                                        });
                                                     }
                                                 });
+                                                // Update weights in shapesData
+                                                var i = 0;
+                                                shapesData.forEach(function (shape2) {
+                                                    if (shape2.name === shape.name) {
+                                                        shapesData[i]['weight'] = newWeight;
+                                                    }
+                                                    i++;
+                                                });
+                                                updateLegend();
+                                            } else {
+                                                if (settings.style.display == "block" || help.style.display == "block") {
+                                                    popup.style.display = 'none';
+                                                } else {
+                                                    popup.style.display = 'block';
+                                                }
+                                                // Add the popup to the popup div
+                                                popup.altContent = popupContent;
+                                                popup.innerHTML = popupContentMini;
+                                                // Set the border colour of the popup div
+                                                popup.style.borderColor = layer.feature.properties.colour;
+                                                // Increase the border width of the popup div
+                                                popup.style.borderWidth = '4px';
                                             }
-                                            i++;
+                                            if (isClick) {
+                                                isClicked = true; // Set the flag if the interaction is a click
+                                            }
+                                            L.DomEvent.stopPropagation(e);
+                                        }
+
+                                        layer.on('click', function (e) {
+                                            handleLayerInteraction(e, this, shape, variable, popupContent, popupContentMini, polityBorderWeightSelected, polityBorderWeight, shapesData, updateLegend, true);
                                         });
-                                        updateLegend();
-                                    };
-                                    L.DomEvent.stopPropagation(e);
+
+                                        layer.on('mouseover', function (e) {
+                                            handleMouseover(e, this, popupContent, popupContentMini);
+                                        });
+
+                                        layer.on('mouseout', function () {
+                                            handleMouseout();
+                                        });
+                                    }
+                                }).addTo(map);
+                        
+                                // Open the corresponding Seshat page in a new browser tab when a shape is double-clicked
+                                geoJSONLayer.on('dblclick', function (event) {
+                                    // Check if the shape has a corresponding seshat_id
+                                    if (shape.seshat_id in seshat_id_page_id) {
+                                        // Open the corresponding URL
+                                        var polityId = seshat_id_page_id[shape.seshat_id]['id'];
+                                        window.open('/core/polity/' + polityId, '_blank');
+                                    }
                                 });
+                        
+                                // Update the displayedShapes array
+                                if (displayedShapes.indexOf(shape.name) === -1) {
+                                    displayedShapes.push(shape.name);
+                                }
                             }
-                        }).addTo(map);
-
-                        // Ensure that shapes with multiple seshat_ids are behind their components
-                        if (shape['seshat_id'].includes(';')) {
-                            geoJSONLayer.bringToBack();
-                        }
-
-                        // Click outside a shape on the map to clear legend
-                        // REMOVED: This is very slow and I don't think it's necessary, leave it in case we want to re-enable it
-                        // map.on('click', function () {
-                        //     if(variable == 'polity'){
-                        //         // Update weights in shapesData
-                        //         shapesData = shapesData.map(shape => ({...shape, weight: 0}));
-
-                        //         // Reset the weight of all layers when the map is clicked
-                        //         geoJSONLayer.eachLayer(function (layer) {
-                        //             layer.setStyle({
-                        //                 weight: 0
-                        //             });
-                        //         });
-                        //         updateLegend();
-                        //     };
-                        // });
-
-                        // Open the corresponding Seshat page in a new browser tab when a shape is double-clicked
-                        geoJSONLayer.on('dblclick', function (event) {
-                            // Check if the shape has a corresponding seshat_id
-                            if (shape.seshat_id in seshat_id_page_id) {
-                                // Open the corresponding URL
-                                var polityId = seshat_id_page_id[shape.seshat_id]['id'];
-                                window.open('/core/polity/' + polityId, '_blank');
-                            }
-                        });
-
-                        // Plot capital cities for those polities that have them
-                        // TODO: Uncomment this when there are more capitals with coordinates in the database
-                        // if (document.getElementById('showCapitals').checked) {
-                        //     if (allCapitalsInfo[shape.seshat_id]) {
-                        //         // Plot capital markers       
-                        //         var markers = L.markerClusterGroup({
-                        //             iconCreateFunction: function (cluster) {
-                        //                 return L.divIcon({
-                        //                     html: '<div style="background-color:' + shape.colour + '; color: #fff; border-radius: 50%; text-align: center; line-height: 40px;"><b>' + cluster.getChildCount() + '</b></div>',
-                        //                     className: 'myClusterIcon',
-                        //                     iconSize: L.point(40, 40)
-                        //                 });
-                        //             }
-                        //         });
-                        //         allCapitalsInfo[shape.seshat_id].forEach(function (capital) {                          
-                        //             // If the capital existed in the selected year (or years not specified)
-                        //             if ((capital['year_from'] <= selectedYearInt && capital['year_to'] >= selectedYearInt)) {
-                        //                     popupContent = `
-                        //                     <table>
-                        //                         <tr>
-                        //                             <th>${capital.capital}</th>
-                        //                         </tr>
-                        //                         <tr>
-                        //                             <td>${shape.name}</td>
-                        //                         </tr>
-                        //                     </table>
-                        //                 `;
-                        //                 var marker = L.circleMarker([capital.latitude, capital.longitude], {
-                        //                     color: 'black', // Set the border color
-                        //                     fillColor: shape.colour,  // Set the fill color based on the "colour" field
-                        //                     weight: polityBorderWeightSelected,  // Set the border weight
-                        //                     fillOpacity: 0.5,  // Set the fill opacity
-                        //                     radius: 5
-                        //                 });
-                        //                 marker.bindTooltip(popupContent, {
-                        //                     permanent: true,
-                        //                     direction: "top",
-                        //                     offset: L.point({ x: 0, y: 0 })
-                        //                 });
-
-                        //                 marker.bindPopup(popupContent);
-                        //                 markers.addLayer(marker); // add each marker to the MarkerClusterGroup
-                        //             };
-                        //         });
-
-                        //         map.addLayer(markers); // add the MarkerClusterGroup to the map
-
-                        //     }
-                        // }
-
-                        // Update the displayedShapes array
-                        if (displayedShapes.indexOf(shape.name) === -1) {
-                            displayedShapes.push(shape.name);
                         }
                     }
                 });
@@ -892,16 +1632,44 @@
             if (variable in categorical_variables) {
                 localStorage.setItem(variable, document.getElementById('chooseCategoricalVariableSelection').value);
             };
+            // Store the categorical variables
+            localStorage.setItem('categorical_variables', JSON.stringify(categorical_variables));
+
+            adjustScroll();
+
+            if (!atLeastOnePolityHighlighted){
+                popup.altContent = '';
+                popup.style.display = 'none';
+            }
+
+            updateLegend();
+
+            if (playButton.innerHTML == '⏸') {
+                // Disable the popup when playing
+                popup.style.display = 'none';
+            } else {
+                popup.style.display = 'block';
+            }
+
+            if (settings.style.display == "block" || help.style.display == "block") {
+                popup.style.display = 'none';
+            }
+
         }
 
         // Initial plot on page load
         switchBaseMapWorldMap()
+        allPolitiesLoaded = true;
         plotPolities()
+        document.getElementById('loadingIndicator').style.display = 'none';
+        allPolitiesLoaded = false;
 
         // Display slider value
         var slider = document.getElementById("dateSlide");
         var enterYearInput = document.getElementById("enterYear");
-        var output = document.getElementById("sliderDate");  // Used in updateSliderOutput()
+        var enterYearMobileInput = document.getElementById("enterYearMobile");
+        var sliderDate = document.getElementById("sliderDate");  // Used in updateSliderOutput()
+        var sliderDate2 = document.getElementById("sliderDate2");  // Used in updateSliderOutput()
         updateSliderOutput(); // Display the default slider value
 
         // Update the current slider value (each time you drag the slider handle)
@@ -909,19 +1677,13 @@
             updateSliderOutput();
             // Sync enterYear input with dateSlide value
             enterYearInput.value = slider.value;
+            enterYearMobileInput.value = slider.value;
         }
 
         var playInterval;
-        var playRateInput = document.getElementById("playRate");
 
         // Add event listener to stop playing when adjusting the slider manually
         slider.addEventListener("input", stopPlay);
-
-        // Add event listener to update play rate when the input changes
-        playRateInput.addEventListener("change", function () {
-            stopPlay(); // Stop current play if ongoing
-            startPlay(); // Start with the updated play rate
-        });
 
         // Make sure Radio selection is kept on page refresh
         document.addEventListener("DOMContentLoaded", function () {
@@ -942,10 +1704,15 @@
                 plotPolities();
             }
         });
+        enterYearMobileInput.addEventListener("keyup", function (event) {
+            if (event.key === "Enter") {
+                // Update the slider value
+                slider.value = enterYearMobileInput.value;
+                updateSliderOutput();
+                plotPolities();
+            }
+        });
 
     </script>
     {% endblock %}
-    </div>
-    {% include "core/partials/_footer_bar.html" %}
-    </div>
 </body>

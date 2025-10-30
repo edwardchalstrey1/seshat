@@ -8,6 +8,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+
 #try:
 urlpatterns = [
 path('admin/', admin.site.urls),
@@ -18,6 +19,8 @@ path('profiles/', include("seshat.apps.accounts.urls")),
 path('general/', include('seshat.apps.general.urls')),
 path('sc/', include('seshat.apps.sc.urls')),
 path('wf/', include('seshat.apps.wf.urls')),
+path('ec/', include('seshat.apps.ec.urls')),
+path('stlm/', include('seshat.apps.stlm.urls')),
 path('rt/', include('seshat.apps.rt.urls')),
 path('crisisdb/', include('seshat.apps.crisisdb.urls')),
 path('api/', include('seshat.apps.seshat_api.urls')),

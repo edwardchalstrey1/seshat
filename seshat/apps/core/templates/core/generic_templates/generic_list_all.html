@@ -1,0 +1,106 @@
+{% extends "core/list_base_for_new_approach.html" %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% load humanize %}
+{% load custom_filters %}
+
+
+{% block download_button %}
+    <!-- Add Another Fact Button -->
+<a href="{% url create_url %}" 
+class="btn btn-outline-success btn-sm float-end mt-1 ms-1" 
+data-bs-toggle="tooltip" 
+data-bs-placement="top" 
+title="Click to add a new coded record">
+<i class="fas fa-plus"></i>
+</a>
+
+
+<a href="{% url json_download_url %}" 
+class="btn btn-outline-primary btn-sm float-end mt-1 ms-1" 
+data-bs-toggle="tooltip" 
+data-bs-placement="top" 
+title="Click to Download all such coded records in JSON format.">
+<i class="fa-solid fa-download"></i> &nbsp; <b>{ </b>JSON<b> }</b> 
+</a>
+
+<a href="{% url download_url %}" 
+class="btn btn-outline-primary btn-sm float-end mt-1 ms-1" 
+data-bs-toggle="tooltip" 
+data-bs-placement="top" 
+title="Click to Download all such coded records">
+<i class="fa-solid fa-file-arrow-down"></i> &nbsp; <b>.</b>CSV 
+</a>
+
+{% endblock download_button %}
+
+
+{% block myheadings_list %}
+<th class = "fw-bold" style="text-align: left; white-space: nowrap;" scope="col">
+    <span> 
+    <a href="{% url list_all_url %}{{ordering_tag}}"><i class="fa-solid fa-arrow-down-short-wide"></i>&nbsp;</a>Coded Value / <small>Tags</small>   <a href="{% url list_all_url %}{{des_ordering_tag}}"><i class="fa-solid fa-arrow-up-short-wide fa-rotate-180"></i>&nbsp;</a>
+</span>
+</th>
+{% endblock myheadings_list %}
+
+{% block extra_vars_list %}
+<td colspan="1"  style="text-align: left; z-index:890; border-width:0;" >
+    {% autoescape off %}
+    <span class="fw-bold highlighted-value-title">{{extra_var_dict|get_item_from_dic:obj.id}}</span>
+    {% endautoescape %}
+    {% if var_section != 'Luxury Goods' %}
+        {% include "core/partials/_all_tags_inline_obj.html" %}
+    {% else %}
+        {% include "core/partials/_all_tags_inline_obj_lux.html" %}
+    {% endif %}
+
+
+</td>
+{% endblock extra_vars_list %}
+
+
+<!-- Update Button -->
+{% block update_button %}
+<td colspan="1" style="text-align: center; border-width:0;">
+
+{% if 'core.add_seshatprivatecommentpart' in user.get_all_permissions  %}
+{% if not obj.private_comment or obj.private_comment.id == 1 or obj.private_comment.inner_private_comments_related.all|length == 0 %}
+    <a class="p-0 m-0 tight-link"  
+    style="overflow: hidden;" 
+    href="{% url 'create_private_subcomment_new' app_name=db_section model_name=obj.clean_name instance_id=obj.id %}">
+        <span class="badge p-1 text-dark" style="vertical-align:bottom; white-space: nowrap; z-index:999; background-color:#edd0284c" data-bs-toggle="tooltip" title="Add Private Comment" >
+            <i class="fa-regular fa-comment"></i>
+
+        </span>
+    </a>
+{% else %}
+    <a  class="p-0 m-0 tight-link"  
+    style="overflow: hidden; border: 0px solid white; border-radius:5px; " >
+    <span class="accordion-button collapsed badge text-dark p-1" type="button"  style="vertical-align:bottom; white-space: nowrap; background-color:#edd028bb" 
+    title="See Private Comments" 
+    data-bs-toggle="collapse" 
+    data-bs-target="#commentRow_{{ obj.clean_name }}_{{ forloop.counter }}" 
+    aria-expanded="false" 
+    aria-controls="commentRow_{{ obj.clean_name }}_{{ forloop.counter }}">
+    <i class="fa-solid fa-comments"></i>
+</span>
+
+</a>
+{% endif %}  
+{% endif %}   
+
+{% if 'core.add_capital' in user.get_all_permissions  %}
+
+{% if obj.description and obj.description != 'None' %}
+        <small>
+            <a href="{% url update_url obj.id %}"><i class="fa-solid fa-pen-to-square text-secondary"></i></a>
+        </small>
+{% else %}
+    <small>
+        <a href="{% url update_url_new obj.id %}"><i class="fa-solid fa-pen-to-square text-danger"></i></a>
+    </small>
+{% endif %}
+{% endif %}
+</td>
+
+{% endblock update_button %}

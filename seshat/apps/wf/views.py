@@ -1,12 +1,14 @@
 
-from seshat.utils.utils import adder, dic_of_all_vars, list_of_all_Polities, dic_of_all_vars_in_sections, dic_of_all_vars_with_varhier
+from seshat.utils.utils import dic_of_all_vars, list_of_all_Polities, dic_of_all_vars_in_sections, dic_of_all_vars_with_varhier
 from django.db.models.base import Model
 # from django.http.response import HttpResponse
-from django.shortcuts import render, get_object_or_404, HttpResponse
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.decorators import login_required, permission_required, user_passes_test
 from django.utils.safestring import mark_safe
 from django.views.generic.list import ListView
+
+from django.shortcuts import render, redirect, get_object_or_404, HttpResponse
+
 
 from django.contrib.contenttypes.models import ContentType
 
@@ -14,7 +16,7 @@ from django.views.generic.edit import CreateView, UpdateView, DeleteView
 
 from django.db.models import Case, When, Value, IntegerField, F, CharField, ExpressionWrapper
 
-from django.http import HttpResponseRedirect, response, JsonResponse
+from django.http import HttpResponseRedirect, response, JsonResponse, HttpResponseForbidden
 from ..core.models import Citation, Reference, Polity, Section, Subsection, Country, Variablehierarchy
 
 # from .mycodes import *
@@ -200,7 +202,7 @@ class Long_wallDetailView(generic.DetailView):
     template_name = "wf/long_wall/long_wall_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def long_wall_download(request):
     items = Long_wall.objects.all()
 
@@ -220,7 +222,7 @@ def long_wall_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def long_wall_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="long_walls.csv"'
@@ -413,7 +415,7 @@ class CopperDetailView(generic.DetailView):
     template_name = "wf/copper/copper_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def copper_download(request):
     items = Copper.objects.all()
 
@@ -433,7 +435,7 @@ def copper_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def copper_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="coppers.csv"'
@@ -607,7 +609,7 @@ class BronzeDetailView(generic.DetailView):
     template_name = "wf/bronze/bronze_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def bronze_download(request):
     items = Bronze.objects.all()
 
@@ -627,7 +629,7 @@ def bronze_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def bronze_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="bronzes.csv"'
@@ -801,7 +803,7 @@ class IronDetailView(generic.DetailView):
     template_name = "wf/iron/iron_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def iron_download(request):
     items = Iron.objects.all()
 
@@ -821,7 +823,7 @@ def iron_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def iron_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="irons.csv"'
@@ -995,7 +997,7 @@ class SteelDetailView(generic.DetailView):
     template_name = "wf/steel/steel_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def steel_download(request):
     items = Steel.objects.all()
 
@@ -1015,7 +1017,7 @@ def steel_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def steel_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="steels.csv"'
@@ -1189,7 +1191,7 @@ class JavelinDetailView(generic.DetailView):
     template_name = "wf/javelin/javelin_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def javelin_download(request):
     items = Javelin.objects.all()
 
@@ -1209,7 +1211,7 @@ def javelin_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def javelin_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="javelins.csv"'
@@ -1383,7 +1385,7 @@ class AtlatlDetailView(generic.DetailView):
     template_name = "wf/atlatl/atlatl_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def atlatl_download(request):
     items = Atlatl.objects.all()
 
@@ -1403,7 +1405,7 @@ def atlatl_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def atlatl_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="atlatls.csv"'
@@ -1577,7 +1579,7 @@ class SlingDetailView(generic.DetailView):
     template_name = "wf/sling/sling_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def sling_download(request):
     items = Sling.objects.all()
 
@@ -1597,7 +1599,7 @@ def sling_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def sling_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="slings.csv"'
@@ -1771,7 +1773,7 @@ class Self_bowDetailView(generic.DetailView):
     template_name = "wf/self_bow/self_bow_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def self_bow_download(request):
     items = Self_bow.objects.all()
 
@@ -1791,7 +1793,7 @@ def self_bow_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def self_bow_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="self_bows.csv"'
@@ -1965,7 +1967,7 @@ class Composite_bowDetailView(generic.DetailView):
     template_name = "wf/composite_bow/composite_bow_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def composite_bow_download(request):
     items = Composite_bow.objects.all()
 
@@ -1985,7 +1987,7 @@ def composite_bow_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def composite_bow_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="composite_bows.csv"'
@@ -2159,7 +2161,7 @@ class CrossbowDetailView(generic.DetailView):
     template_name = "wf/crossbow/crossbow_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def crossbow_download(request):
     items = Crossbow.objects.all()
 
@@ -2179,7 +2181,7 @@ def crossbow_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def crossbow_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="crossbows.csv"'
@@ -2353,7 +2355,7 @@ class Tension_siege_engineDetailView(generic.DetailView):
     template_name = "wf/tension_siege_engine/tension_siege_engine_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def tension_siege_engine_download(request):
     items = Tension_siege_engine.objects.all()
 
@@ -2373,7 +2375,7 @@ def tension_siege_engine_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def tension_siege_engine_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="tension_siege_engines.csv"'
@@ -2547,7 +2549,7 @@ class Sling_siege_engineDetailView(generic.DetailView):
     template_name = "wf/sling_siege_engine/sling_siege_engine_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def sling_siege_engine_download(request):
     items = Sling_siege_engine.objects.all()
 
@@ -2567,7 +2569,7 @@ def sling_siege_engine_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def sling_siege_engine_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="sling_siege_engines.csv"'
@@ -2741,7 +2743,7 @@ class Gunpowder_siege_artilleryDetailView(generic.DetailView):
     template_name = "wf/gunpowder_siege_artillery/gunpowder_siege_artillery_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def gunpowder_siege_artillery_download(request):
     items = Gunpowder_siege_artillery.objects.all()
 
@@ -2761,7 +2763,7 @@ def gunpowder_siege_artillery_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def gunpowder_siege_artillery_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="gunpowder_siege_artillerys.csv"'
@@ -2935,7 +2937,7 @@ class Handheld_firearmDetailView(generic.DetailView):
     template_name = "wf/handheld_firearm/handheld_firearm_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def handheld_firearm_download(request):
     items = Handheld_firearm.objects.all()
 
@@ -2955,7 +2957,7 @@ def handheld_firearm_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def handheld_firearm_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="handheld_firearms.csv"'
@@ -3129,7 +3131,7 @@ class War_clubDetailView(generic.DetailView):
     template_name = "wf/war_club/war_club_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def war_club_download(request):
     items = War_club.objects.all()
 
@@ -3149,7 +3151,7 @@ def war_club_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def war_club_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="war_clubs.csv"'
@@ -3322,8 +3324,7 @@ class Battle_axeDetailView(generic.DetailView):
     model = Battle_axe
     template_name = "wf/battle_axe/battle_axe_detail.html"
 
-
-@permission_required('core.view_capital')
+@login_required
 def battle_axe_download(request):
     items = Battle_axe.objects.all()
 
@@ -3343,7 +3344,7 @@ def battle_axe_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def battle_axe_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="battle_axes.csv"'
@@ -3517,7 +3518,7 @@ class DaggerDetailView(generic.DetailView):
     template_name = "wf/dagger/dagger_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def dagger_download(request):
     items = Dagger.objects.all()
 
@@ -3537,7 +3538,7 @@ def dagger_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def dagger_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="daggers.csv"'
@@ -3711,7 +3712,7 @@ class SwordDetailView(generic.DetailView):
     template_name = "wf/sword/sword_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def sword_download(request):
     items = Sword.objects.all()
 
@@ -3731,7 +3732,7 @@ def sword_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def sword_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="swords.csv"'
@@ -3905,7 +3906,7 @@ class SpearDetailView(generic.DetailView):
     template_name = "wf/spear/spear_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def spear_download(request):
     items = Spear.objects.all()
 
@@ -3925,7 +3926,7 @@ def spear_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def spear_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="spears.csv"'
@@ -4099,7 +4100,7 @@ class PolearmDetailView(generic.DetailView):
     template_name = "wf/polearm/polearm_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def polearm_download(request):
     items = Polearm.objects.all()
 
@@ -4119,7 +4120,7 @@ def polearm_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def polearm_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="polearms.csv"'
@@ -4293,7 +4294,7 @@ class DogDetailView(generic.DetailView):
     template_name = "wf/dog/dog_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def dog_download(request):
     items = Dog.objects.all()
 
@@ -4313,7 +4314,7 @@ def dog_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def dog_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="dogs.csv"'
@@ -4487,7 +4488,7 @@ class DonkeyDetailView(generic.DetailView):
     template_name = "wf/donkey/donkey_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def donkey_download(request):
     items = Donkey.objects.all()
 
@@ -4507,7 +4508,7 @@ def donkey_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def donkey_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="donkeys.csv"'
@@ -4681,7 +4682,7 @@ class HorseDetailView(generic.DetailView):
     template_name = "wf/horse/horse_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def horse_download(request):
     items = Horse.objects.all()
 
@@ -4701,7 +4702,7 @@ def horse_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def horse_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="horses.csv"'
@@ -4875,7 +4876,7 @@ class CamelDetailView(generic.DetailView):
     template_name = "wf/camel/camel_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def camel_download(request):
     items = Camel.objects.all()
 
@@ -4895,7 +4896,7 @@ def camel_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def camel_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="camels.csv"'
@@ -5069,7 +5070,7 @@ class ElephantDetailView(generic.DetailView):
     template_name = "wf/elephant/elephant_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def elephant_download(request):
     items = Elephant.objects.all()
 
@@ -5089,7 +5090,7 @@ def elephant_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def elephant_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="elephants.csv"'
@@ -5263,7 +5264,7 @@ class Wood_bark_etcDetailView(generic.DetailView):
     template_name = "wf/wood_bark_etc/wood_bark_etc_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def wood_bark_etc_download(request):
     items = Wood_bark_etc.objects.all()
 
@@ -5283,7 +5284,7 @@ def wood_bark_etc_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def wood_bark_etc_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="wood_bark_etcs.csv"'
@@ -5457,7 +5458,7 @@ class Leather_clothDetailView(generic.DetailView):
     template_name = "wf/leather_cloth/leather_cloth_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def leather_cloth_download(request):
     items = Leather_cloth.objects.all()
 
@@ -5477,7 +5478,7 @@ def leather_cloth_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def leather_cloth_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="leather_cloths.csv"'
@@ -5651,7 +5652,7 @@ class ShieldDetailView(generic.DetailView):
     template_name = "wf/shield/shield_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def shield_download(request):
     items = Shield.objects.all()
 
@@ -5671,7 +5672,7 @@ def shield_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def shield_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="shields.csv"'
@@ -5845,7 +5846,7 @@ class HelmetDetailView(generic.DetailView):
     template_name = "wf/helmet/helmet_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def helmet_download(request):
     items = Helmet.objects.all()
 
@@ -5865,7 +5866,7 @@ def helmet_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def helmet_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="helmets.csv"'
@@ -6039,7 +6040,7 @@ class BreastplateDetailView(generic.DetailView):
     template_name = "wf/breastplate/breastplate_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def breastplate_download(request):
     items = Breastplate.objects.all()
 
@@ -6059,7 +6060,7 @@ def breastplate_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def breastplate_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="breastplates.csv"'
@@ -6233,7 +6234,7 @@ class Limb_protectionDetailView(generic.DetailView):
     template_name = "wf/limb_protection/limb_protection_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def limb_protection_download(request):
     items = Limb_protection.objects.all()
 
@@ -6253,7 +6254,7 @@ def limb_protection_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def limb_protection_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="limb_protections.csv"'
@@ -6427,7 +6428,7 @@ class Scaled_armorDetailView(generic.DetailView):
     template_name = "wf/scaled_armor/scaled_armor_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def scaled_armor_download(request):
     items = Scaled_armor.objects.all()
 
@@ -6447,7 +6448,7 @@ def scaled_armor_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def scaled_armor_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="scaled_armors.csv"'
@@ -6621,7 +6622,7 @@ class Laminar_armorDetailView(generic.DetailView):
     template_name = "wf/laminar_armor/laminar_armor_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def laminar_armor_download(request):
     items = Laminar_armor.objects.all()
 
@@ -6641,7 +6642,7 @@ def laminar_armor_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def laminar_armor_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="laminar_armors.csv"'
@@ -6815,7 +6816,7 @@ class Plate_armorDetailView(generic.DetailView):
     template_name = "wf/plate_armor/plate_armor_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def plate_armor_download(request):
     items = Plate_armor.objects.all()
 
@@ -6835,7 +6836,7 @@ def plate_armor_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def plate_armor_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="plate_armors.csv"'
@@ -7009,7 +7010,7 @@ class Small_vessels_canoes_etcDetailView(generic.DetailView):
     template_name = "wf/small_vessels_canoes_etc/small_vessels_canoes_etc_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def small_vessels_canoes_etc_download(request):
     items = Small_vessels_canoes_etc.objects.all()
 
@@ -7029,7 +7030,7 @@ def small_vessels_canoes_etc_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def small_vessels_canoes_etc_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="small_vessels_canoes_etcs.csv"'
@@ -7203,7 +7204,7 @@ class Merchant_ships_pressed_into_serviceDetailView(generic.DetailView):
     template_name = "wf/merchant_ships_pressed_into_service/merchant_ships_pressed_into_service_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def merchant_ships_pressed_into_service_download(request):
     items = Merchant_ships_pressed_into_service.objects.all()
 
@@ -7223,7 +7224,7 @@ def merchant_ships_pressed_into_service_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def merchant_ships_pressed_into_service_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="merchant_ships_pressed_into_services.csv"'
@@ -7397,7 +7398,7 @@ class Specialized_military_vesselDetailView(generic.DetailView):
     template_name = "wf/specialized_military_vessel/specialized_military_vessel_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def specialized_military_vessel_download(request):
     items = Specialized_military_vessel.objects.all()
 
@@ -7417,7 +7418,7 @@ def specialized_military_vessel_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def specialized_military_vessel_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="specialized_military_vessels.csv"'
@@ -7591,7 +7592,7 @@ class Settlements_in_a_defensive_positionDetailView(generic.DetailView):
     template_name = "wf/settlements_in_a_defensive_position/settlements_in_a_defensive_position_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def settlements_in_a_defensive_position_download(request):
     items = Settlements_in_a_defensive_position.objects.all()
 
@@ -7611,7 +7612,7 @@ def settlements_in_a_defensive_position_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def settlements_in_a_defensive_position_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="settlements_in_a_defensive_positions.csv"'
@@ -7785,7 +7786,7 @@ class Wooden_palisadeDetailView(generic.DetailView):
     template_name = "wf/wooden_palisade/wooden_palisade_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def wooden_palisade_download(request):
     items = Wooden_palisade.objects.all()
 
@@ -7805,7 +7806,7 @@ def wooden_palisade_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def wooden_palisade_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="wooden_palisades.csv"'
@@ -7979,7 +7980,7 @@ class Earth_rampartDetailView(generic.DetailView):
     template_name = "wf/earth_rampart/earth_rampart_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def earth_rampart_download(request):
     items = Earth_rampart.objects.all()
 
@@ -7999,7 +8000,7 @@ def earth_rampart_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def earth_rampart_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="earth_ramparts.csv"'
@@ -8173,7 +8174,7 @@ class DitchDetailView(generic.DetailView):
     template_name = "wf/ditch/ditch_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def ditch_download(request):
     items = Ditch.objects.all()
 
@@ -8193,7 +8194,7 @@ def ditch_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def ditch_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="ditchs.csv"'
@@ -8367,7 +8368,7 @@ class MoatDetailView(generic.DetailView):
     template_name = "wf/moat/moat_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def moat_download(request):
     items = Moat.objects.all()
 
@@ -8387,7 +8388,7 @@ def moat_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def moat_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="moats.csv"'
@@ -8561,7 +8562,7 @@ class Stone_walls_non_mortaredDetailView(generic.DetailView):
     template_name = "wf/stone_walls_non_mortared/stone_walls_non_mortared_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def stone_walls_non_mortared_download(request):
     items = Stone_walls_non_mortared.objects.all()
 
@@ -8581,7 +8582,7 @@ def stone_walls_non_mortared_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def stone_walls_non_mortared_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="stone_walls_non_mortareds.csv"'
@@ -8755,7 +8756,7 @@ class Stone_walls_mortaredDetailView(generic.DetailView):
     template_name = "wf/stone_walls_mortared/stone_walls_mortared_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def stone_walls_mortared_download(request):
     items = Stone_walls_mortared.objects.all()
 
@@ -8775,7 +8776,7 @@ def stone_walls_mortared_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def stone_walls_mortared_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="stone_walls_mortareds.csv"'
@@ -8946,7 +8947,7 @@ class Fortified_campDetailView(generic.DetailView):
     template_name = "wf/fortified_camp/fortified_camp_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def fortified_camp_download(request):
     items = Fortified_camp.objects.all()
 
@@ -8966,7 +8967,7 @@ def fortified_camp_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def fortified_camp_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="fortified_camps.csv"'
@@ -9134,7 +9135,7 @@ class Complex_fortificationDetailView(generic.DetailView):
     template_name = "wf/complex_fortification/complex_fortification_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def complex_fortification_download(request):
     items = Complex_fortification.objects.all()
 
@@ -9154,7 +9155,7 @@ def complex_fortification_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def complex_fortification_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="complex_fortifications.csv"'
@@ -9322,7 +9323,7 @@ class Modern_fortificationDetailView(generic.DetailView):
     template_name = "wf/modern_fortification/modern_fortification_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def modern_fortification_download(request):
     items = Modern_fortification.objects.all()
 
@@ -9342,7 +9343,7 @@ def modern_fortification_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def modern_fortification_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="modern_fortifications.csv"'
@@ -9510,7 +9511,7 @@ class ChainmailDetailView(generic.DetailView):
     template_name = "wf/chainmail/chainmail_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def chainmail_download(request):
     items = Chainmail.objects.all()
 
@@ -9530,7 +9531,7 @@ def chainmail_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def chainmail_meta_download(request):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="chainmails.csv"'
@@ -9552,7 +9553,7 @@ def chainmail_meta_download(request):
 
         
 
-def wfvars(request):
+def wfvarsold(request):
     app_name = 'wf'  # Replace with your app name
     models_1 = apps.get_app_config(app_name).get_models()
 
@@ -9568,6 +9569,9 @@ def wfvars(request):
         model_name = model.__name__
         if model_name == "Ra":
             continue
+        # else:
+        #     print(model_name)
+
         s_value = str(model().subsection())
         ss_value = str(model().sub_subsection())
 
@@ -9600,7 +9604,7 @@ def wfvars(request):
         model_all = model_name.lower() + "s_all"
         model_s = model_name.lower() + "s"
 
-        queryset = model.objects.all()
+        queryset = model.objects.exclude(polity_id__isnull=True)
         politys = queryset.values_list('polity', flat=True).distinct()
         unique_politys.update(politys)
         number_of_variables += 1
@@ -9623,10 +9627,215 @@ def wfvars(request):
     return render(request, 'wf/wfvars.html', context=context)
 
 
+      
+
+def wfvars(request):
+
+    app_name = 'wf'  # Replace with your app name
+    models_1 = apps.get_app_config(app_name).get_models()
+
+    unique_politys = set()
+    number_of_all_rows = 0
+    number_of_variables = 0
+    all_vars_grouped = {}
+    all_vars_types = {}
+
+
+    all_sect_download_links = {}
+
+    for model in models_1:
+        model_name = model.__name__
+        if model_name == "Ra":
+            continue
+        s_value = str(model().subsection())
+        ss_value = str(model().sub_subsection())
+
+        better_name = "download_csv_" + s_value.replace("-", "_").replace(" ", "_").replace(":", "").lower()
+        all_sect_download_links[s_value] = better_name
+        if s_value not in all_vars_grouped:
+            all_vars_grouped[s_value] = {}
+            if ss_value:
+                all_vars_grouped[s_value][ss_value] = []
+            else:
+                all_vars_grouped[s_value]["None"] = []
+        else:
+            if ss_value:
+                all_vars_grouped[s_value][ss_value] = []
+            else:
+                all_vars_grouped[s_value]["None"] = []
+
+    models = apps.get_app_config(app_name).get_models()
+
+    for model in models:
+        model_name = model.__name__
+        if model_name == "Ra":
+            continue
+
+
+        subsection_value = str(model().subsection())
+        sub_subsection_value = str(model().sub_subsection())
+        count = model.objects.count()
+        pols_count = Polity.objects.count()
+        number_of_all_rows += count
+        model_title = model_name.replace("_", " ").title()
+        model_create = model_name.lower() + "-create"
+        model_download = model_name.lower() + "-download"
+        model_metadownload = model_name.lower() + "-metadownload"
+        model_all = model_name.lower() + "s_all"
+        model_s = model_name.lower() + "s"
+
+        queryset = model.objects.exclude(polity_id__isnull=True)
+        filtered_queryset_pres = 0
+        filtered_queryset_abs = 0
+        filtered_queryset_unk = 0
+        filtered_queryset_sus_unk = 0
+        filtered_queryset_unc = 0
+        filtered_queryset_trans = 0
+
+        politys = queryset.values_list('polity', flat=True).distinct()
+        unique_politys.update(politys)
+        polities_for_this_var = len(set(politys))
+
+
+        if model_name.lower() in ['long_wall', ]:
+            var_type= "RANGE"
+            
+            for obj in queryset:
+                if obj.show_value() == "absent" and obj.tag == "TRS":
+                    filtered_queryset_abs +=1
+                elif obj.show_value() == "unknown" and obj.tag == "SSP":
+                    filtered_queryset_sus_unk +=1
+                elif obj.show_value() == 'uncoded' or obj.tag == "UND":
+                    filtered_queryset_unc +=1
+                elif obj.show_value() not in ['absent', 'unknwon', 'uncoded']:
+                    filtered_queryset_pres +=1
+
+            dif_count = pols_count - polities_for_this_var
+            number_of_variables += 1
+
+            to_be_appended = [
+                model_title, # v.0
+                model_s,
+                model_create,
+                model_download,
+                model_metadownload,
+                model_all,          # v.5
+                count,
+                polities_for_this_var,
+                var_type,
+                filtered_queryset_pres,
+                filtered_queryset_abs,      # v.10
+                filtered_queryset_sus_unk,     
+                filtered_queryset_unk,
+                filtered_queryset_unc,       # v.13
+                pols_count,
+                dif_count,
+                0, #filtered_queryset_trans,
+                'Range was coded',
+                ]
+
+        elif model_name.lower() == 'xxx':
+            var_type="TEXT"
+
+            for obj in queryset:
+                if obj.show_value() != ' - ':
+                    filtered_queryset_pres +=1
+                if obj.show_value() == "unknown" and obj.tag == "TRS":
+                    filtered_queryset_unk +=1
+                if obj.show_value() == "unknown" and obj.tag == "SSP":
+                    filtered_queryset_sus_unk +=1
+                if obj.show_value() == 'uncoded' or obj.tag == "UND":
+                    filtered_queryset_unc +=1
+
+            dif_count = pols_count - polities_for_this_var
+            number_of_variables += 1
+
+            to_be_appended = [
+                model_title, # v.0
+                model_s,
+                model_create,
+                model_download,
+                model_metadownload,
+                model_all,          # v.5
+                count,
+                polities_for_this_var,
+                var_type,
+                filtered_queryset_pres,
+                0, #filtered_queryset_abs,      # v.10
+                filtered_queryset_sus_unk,     
+                filtered_queryset_unk,
+                filtered_queryset_unc,       # v.13
+                pols_count,
+                dif_count,
+                0, #filtered_queryset_trans,
+                'Coded',
+                ]
+
+        else:
+            var_type="A/P/U/~"
+
+            for obj in queryset:
+                if obj.show_value() == 'Present':
+                    filtered_queryset_pres +=1
+                if obj.show_value() == 'Absent':
+                    filtered_queryset_abs +=1
+                if obj.show_value() == "Unknown" and obj.tag == "TRS":
+                    filtered_queryset_unk +=1
+                if obj.show_value() == "Unknown" and obj.tag == "SSP":
+                    filtered_queryset_sus_unk +=1
+                if obj.show_value() == 'Uncoded' or obj.tag == "UND":
+                    filtered_queryset_unc +=1
+                if obj.show_value() == 'Transitional (Present -> Absent)' or obj.show_value() == 'Transitional (Absent -> Present)':
+                    filtered_queryset_trans +=1
+
+            dif_count = pols_count - polities_for_this_var
+            number_of_variables += 1
+
+            to_be_appended = [
+                model_title, # v.0
+                model_s,
+                model_create,
+                model_download,
+                model_metadownload,
+                model_all,          # v.5
+                count,
+                polities_for_this_var,
+                var_type,
+                filtered_queryset_pres,
+                filtered_queryset_abs,      # v.10
+                filtered_queryset_sus_unk,     
+                filtered_queryset_unk,
+                filtered_queryset_unc,       # v.13
+                pols_count,
+                dif_count,
+                filtered_queryset_trans,
+                'Present'
+                ]
+
+
+        all_vars_types[model_name.lower()] = (var_type, subsection_value, sub_subsection_value)
+
+        if sub_subsection_value:
+            all_vars_grouped[subsection_value][sub_subsection_value].append(to_be_appended)
+        else:
+            all_vars_grouped[subsection_value]["None"].append(to_be_appended)
+
+
+    context = {}
+    context["all_vars_grouped"] = all_vars_grouped
+    context["all_sect_download_links"] = all_sect_download_links
+    context["all_polities"] = len(unique_politys)
+    context["number_of_all_rows"] = number_of_all_rows
+
+    context["number_of_variables"] = number_of_variables
+
+    return render(request, 'wf/wfvars.html', context=context)
 
 
 
-@permission_required('core.view_capital')
+
+
+@login_required
 def show_problematic_wf_data_table(request):
     # Fetch all models in the "socomp" app
     app_name = 'wf'  # Replace with your app name
@@ -9635,7 +9844,7 @@ def show_problematic_wf_data_table(request):
     # Collect data from all models
     data = []
     for model in app_models:
-        items = model.objects.all()
+        items = model.objects.exclude(polity_id__isnull=True)
         for obj in items:
             if obj.polity.start_year is not None and obj.year_from is not None and obj.polity.start_year > obj.year_from:
                 data.append(obj)
@@ -9644,7 +9853,7 @@ def show_problematic_wf_data_table(request):
     return render(request, 'wf/problematic_wf_data_table.html', {'data': data})
 
 
-# @permission_required('core.view_capital')
+# @login_required
 # def show_problematic_wf_data_table(request):
 #     # Fetch all models in the "socomp" app
 #     app_name = 'wf'  # Replace with your app name
@@ -9653,7 +9862,7 @@ def show_problematic_wf_data_table(request):
 #     # Collect data from all models
 #     data = []
 #     for model in app_models:
-#         items = model.objects.all()
+#         items = model.objects.exclude(polity_id__isnull=True)
 #         for obj in items:
 #             if obj.polity.start_year is not None and obj.year_from is not None and obj.polity.start_year > obj.year_from:
 #                 data.append(obj)
@@ -9662,7 +9871,7 @@ def show_problematic_wf_data_table(request):
 #     return render(request, 'wf/problematic_wf_data_table.html', {'data': data})
 
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_all_wf(request):
     # Fetch all models in the "socomp" app
     app_name = 'wf'  # Replace with your app name
@@ -9686,7 +9895,7 @@ def download_csv_all_wf(request):
     # Iterate over each model
     for model in app_models:
         # Get all rows of data from the model
-        items = model.objects.all()
+        items = model.objects.exclude(polity_id__isnull=True)
 
 
         for obj in items:
@@ -9703,7 +9912,7 @@ def download_csv_all_wf(request):
     return response
 
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_fortifications(request):
     # Fetch all models in the "socomp" app
     app_name = 'wf'  # Replace with your app name
@@ -9731,7 +9940,7 @@ def download_csv_fortifications(request):
             continue
         s_value = str(model().subsection())
         if s_value == "Fortifications":
-            items = model.objects.all()
+            items = model.objects.exclude(polity_id__isnull=True)
             for obj in items:
                 writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
                             obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
@@ -9739,7 +9948,7 @@ def download_csv_fortifications(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_military_use_of_metals(request):
     # Fetch all models in the "socomp" app
     app_name = 'wf'  # Replace with your app name
@@ -9767,7 +9976,7 @@ def download_csv_military_use_of_metals(request):
             continue
         s_value = str(model().subsection())
         if s_value == "Military use of Metals":
-            items = model.objects.all()
+            items = model.objects.exclude(polity_id__isnull=True)
             for obj in items:
                 writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
                             obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
@@ -9775,7 +9984,7 @@ def download_csv_military_use_of_metals(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_projectiles(request):
     # Fetch all models in the "socomp" app
     app_name = 'wf'  # Replace with your app name
@@ -9803,7 +10012,7 @@ def download_csv_projectiles(request):
             continue
         s_value = str(model().subsection())
         if s_value == "Projectiles":
-            items = model.objects.all()
+            items = model.objects.exclude(polity_id__isnull=True)
             for obj in items:
                 writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
                             obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
@@ -9811,7 +10020,7 @@ def download_csv_projectiles(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_handheld_weapons(request):
     # Fetch all models in the "socomp" app
     app_name = 'wf'  # Replace with your app name
@@ -9839,7 +10048,7 @@ def download_csv_handheld_weapons(request):
             continue
         s_value = str(model().subsection())
         if s_value == "Handheld weapons":
-            items = model.objects.all()
+            items = model.objects.exclude(polity_id__isnull=True)
             for obj in items:
                 writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
                             obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
@@ -9847,7 +10056,7 @@ def download_csv_handheld_weapons(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_animals_used_in_warfare(request):
     # Fetch all models in the "socomp" app
     app_name = 'wf'  # Replace with your app name
@@ -9875,7 +10084,7 @@ def download_csv_animals_used_in_warfare(request):
             continue
         s_value = str(model().subsection())
         if s_value == "Animals used in warfare":
-            items = model.objects.all()
+            items = model.objects.exclude(polity_id__isnull=True)
             for obj in items:
                 writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
                             obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
@@ -9884,7 +10093,7 @@ def download_csv_animals_used_in_warfare(request):
     return response
 
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_armor(request):
     # Fetch all models in the "socomp" app
     app_name = 'wf'  # Replace with your app name
@@ -9912,7 +10121,7 @@ def download_csv_armor(request):
             continue
         s_value = str(model().subsection())
         if s_value == "Armor":
-            items = model.objects.all()
+            items = model.objects.exclude(polity_id__isnull=True)
             for obj in items:
                 writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
                             obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
@@ -9921,7 +10130,7 @@ def download_csv_armor(request):
     return response
 
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_naval_technology(request):
     # Fetch all models in the "socomp" app
     app_name = 'wf'  # Replace with your app name
@@ -9949,10 +10158,479 @@ def download_csv_naval_technology(request):
             continue
         s_value = str(model().subsection())
         if s_value == "Naval technology":
-            items = model.objects.all()
+            items = model.objects.exclude(polity_id__isnull=True)
             for obj in items:
                 writer.writerow([obj.subsection(), obj.clean_name(), obj.year_from, obj.year_to,
                             obj.polity.long_name, obj.polity.new_name, obj.polity.name, obj.show_value_from(), obj.show_value_to(), obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
                             obj.expert_reviewed, obj.drb_reviewed,])
 
     return response
+
+
+
+from seshat.apps.core.forms import  SeshatCommentPartForm2
+
+
+# Define a custom test function to check for the 'core.add_capital' permission
+def has_add_capital_permission(user):
+    return user.has_perm('core.add_capital')
+
+
+###### NEW APPROACH ##############
+@login_required
+@permission_required('core.add_capital', raise_exception=True)
+@user_passes_test(has_add_capital_permission, login_url='permission_denied')
+def dynamic_detail_view(request, pk, model_class, myvar, var_name_display, var_section, var_subsection):
+    # Retrieve the object for the given model class
+    #import time
+    #start_time = time.time()
+    obj = get_object_or_404(model_class, pk=pk)
+    form_inline_new = SeshatCommentPartForm2(request.POST)
+
+    context = {
+        'object': obj,
+        "myvar": myvar,
+        "var_name_display": var_name_display,
+        'create_new_url': myvar+"-create",
+        'see_all_url': myvar+"s_all",
+        'letsdo': 'Let us do it!!!',
+        'form': form_inline_new,
+        'var_section': var_section,
+        'var_subsection': var_subsection,
+        'db_section': 'wf',
+    }
+    #end_time = time.time()
+    #print('elapsed_time RT', end_time-start_time)
+
+    return render(request, 'core/generic_templates/generic_detail.html', context)
+
+# Use the login_required, permission_required, and user_passes_test decorators
+@login_required
+@permission_required('core.add_capital', raise_exception=True)
+@user_passes_test(has_add_capital_permission, login_url='permission_denied')
+def dynamic_create_view(request, form_class, x_name, myvar, my_exp, var_section, var_subsection):
+    x_name_1 = x_name
+    x_name_2 = None
+    x_name_3 = None
+    
+    if x_name in ['long_wall',]:
+        x_name_with_from = f'{x_name}_from'
+        x_name_with_to = f'{x_name}_to'
+
+    if request.method == 'POST':
+        my_form = form_class(request.POST)
+        
+        if my_form.is_valid():
+            new_object = my_form.save()
+            #return redirect('seshat-index') 
+            action = request.POST.get('action')
+            if action == 'redirect_one':
+                return redirect("polity-detail-main", pk=new_object.polity.id) 
+            elif action == 'redirect_two':
+                return redirect(f"{x_name}-detail", pk=new_object.id)  # Replace 'success_url_name' with your success URL
+    else:
+        polity_id_x = request.GET.get('polity_id_x')
+        my_form = form_class(initial= {'polity': polity_id_x,})
+
+    # Prepare the context for invalid form
+    context = {
+        'form': my_form,
+        'object': object,
+        "myvar": myvar,
+        'var_section': var_section,
+        'var_subsection': var_subsection,
+        "my_exp": my_exp,
+    }
+    if x_name in ['long_wall',]:
+        context.update({
+            'extra_var': my_form[x_name_with_from],
+            'extra_var2': my_form[x_name_with_to],
+        })
+    else:
+        context.update({
+            'extra_var': my_form[x_name],
+        })
+
+    return render(request, 'core/generic_templates/generic_create.html', context)
+
+
+
+# Use the login_required, permission_required, and user_passes_test decorators
+@login_required
+@permission_required('core.add_capital', raise_exception=True)
+@user_passes_test(has_add_capital_permission, login_url='permission_denied')
+def dynamic_update_view_old(request, object_id, form_class, model_class, x_name, myvar, my_exp, var_section, var_subsection, delete_url_name):
+    # Retrieve the object based on the object_id
+    my_object = model_class.objects.get(id=object_id)
+    
+    if x_name in ['long_wall',]:
+        x_name_with_from = f'{x_name}_from'
+        x_name_with_to = f'{x_name}_to'
+
+    # Handle POST request
+    if request.method == 'POST':
+        my_form = form_class(request.POST, instance=my_object)
+
+        if my_form.is_valid():
+            my_form.save()
+            return redirect("polity-detail-main", pk=my_object.polity.id) 
+            #return redirect(f"{x_name}-detail", pk=my_object.id)
+        
+        # Prepare the context for invalid form
+        context = {
+            'form': my_form,
+            'object': my_object,
+            'delete_url': delete_url_name,
+            "myvar": myvar,
+            'var_section': var_section,
+            'var_subsection': var_subsection,
+            "my_exp": my_exp,
+        }
+        if x_name in ['long_wall',]:
+            context.update({
+                'extra_var': my_form[x_name_with_from],
+                'extra_var2': my_form[x_name_with_to],
+            })
+        else:
+            context.update({
+                'extra_var': my_form[x_name],
+            })
+    else:
+        # Handle GET request (initial form load)
+        my_form = form_class(instance=my_object)
+        context = {
+            'form': my_form,
+            'object': my_object,
+            'delete_url': delete_url_name,
+            "myvar": myvar,
+            'var_section': var_section,
+            'var_subsection': var_subsection,
+            "my_exp": my_exp,
+        }
+        if x_name in ['long_wall',]:
+            context.update({
+                'extra_var': my_form[x_name_with_from],
+                'extra_var2': my_form[x_name_with_to],
+            })
+        else:
+            context.update({
+                'extra_var': my_form[x_name],
+            })
+
+    return render(request, 'core/generic_templates/generic_update_old.html', context)
+
+# Use the login_required, permission_required, and user_passes_test decorators
+@login_required
+@permission_required('core.add_capital', raise_exception=True)
+@user_passes_test(has_add_capital_permission, login_url='permission_denied')
+def dynamic_update_view(request, object_id, form_class, model_class, x_name, myvar, my_exp, var_section, var_subsection, delete_url_name):
+    # Retrieve the object based on the object_id
+    my_object = model_class.objects.get(id=object_id)
+    
+    if x_name in ['long_wall',]:
+        x_name_with_from = f'{x_name}_from'
+        x_name_with_to = f'{x_name}_to'
+    # Handle POST request
+    if request.method == 'POST':
+        my_form = form_class(request.POST, instance=my_object)
+
+        if my_form.is_valid():
+            my_form.save()
+            return redirect(f"{x_name}-detail", pk=my_object.id)
+        
+        # Prepare the context for invalid form
+        context = {
+            'form': my_form,
+            'object': my_object,
+            'delete_url': delete_url_name,
+            "myvar": myvar,
+            'var_section': var_section,
+            'var_subsection': var_subsection,
+            "my_exp": my_exp,
+        }
+        if x_name in ['long_wall',]:
+            context.update({
+                'extra_var': my_form[x_name_with_from],
+                'extra_var2': my_form[x_name_with_to],
+            })
+        else:
+            context.update({
+                'extra_var': my_form[x_name],
+            })
+    else:
+        # Handle GET request (initial form load)
+        my_form = form_class(instance=my_object)
+        context = {
+            'form': my_form,
+            'object': my_object,
+            'delete_url': delete_url_name,
+            "myvar": myvar,
+            'var_section': var_section,
+            'var_subsection': var_subsection,
+            "my_exp": my_exp,
+        }
+        if x_name in ['long_wall',]:
+            context.update({
+                'extra_var': my_form[x_name_with_from],
+                'extra_var2': my_form[x_name_with_to],
+            })
+        else:
+            context.update({
+                'extra_var': my_form[x_name],
+            })
+
+    return render(request, 'core/generic_templates/generic_update.html', context)
+
+
+
+
+def generic_list_view(request, model_class, var_name, var_name_display, var_section, var_subsection, var_main_desc):
+    if var_name in ["widespread_religion",]:
+        object_list = model_class.objects.all().order_by('polity_id', 'order')
+    else:
+        object_list = model_class.objects.all()
+    #extra_var_dict = {obj.id: obj.__dict__.get(var_name) for obj in object_list}
+    extra_var_dict = {obj.id: obj.show_value() for obj in object_list}
+
+    orderby = request.GET.get('orderby', None)
+
+    # Apply sorting if orderby is provided and is a valid field name
+    if orderby and hasattr(model_class, orderby):
+        object_list = object_list.order_by(orderby)
+
+    var_name_with_from = var_name
+    var_exp_new = f'The absence or presence of "{var_name_display}" for a polity.'
+
+    # if var_name in ["official_religion", "elites_religion",]:
+    #     ordering_tag_value = "coded_value_id"
+    # #     # ?orderby=formal_legal_code&orderby2=tag
+    # elif var_name in ["widespread_religion",]:
+    #     ordering_tag_value = "order"
+    # else:
+    #     ordering_tag_value = "coded_value"
+
+    # Define any additional context variables you want to pass to the template
+    context = {
+        'object_list': object_list,
+        'var_name': var_name,
+        'create_url': f'{var_name}-create',
+        'update_url': f'{var_name}-update',
+        'update_url_new': f'{var_name}-updatenew',
+        'download_url': f'{var_name}-download',
+        'pagination_url': f'{var_name}s',
+        'metadownload_url':  f'{var_name}-metadownload',
+        'list_all_url':  f'{var_name}s_all',
+        'var_name_display': var_name_display,
+        'ordering_tag': f"?orderby={var_name}",
+        'var_section': var_section,
+        'var_subsection': var_subsection,
+        'var_main_desc': var_main_desc,
+        'myvar': var_name_display,
+        'extra_var_dict': extra_var_dict,  # Add the dictionary to the context
+        #'extra_var': obj[var_name],
+
+        #'obj_var': my_form[x_name], 
+        #"myvar": myvar,
+        #"my_exp": my_exp,
+    }
+
+
+    context["inner_vars"] = {
+        var_name_display: {
+            'min': None,
+            'max': None,
+            'scale': None, 
+            'var_exp_source': None, 
+            'var_exp': var_exp_new,
+            'units': None, 
+            'choices': 'ABSENT_PRESENT_CHOICES', 
+            'null_meaning': None}}
+
+    return render(request, 'core/generic_templates/generic_list_all.html', context)
+
+
+
+@login_required
+@permission_required('core.add_capital', raise_exception=True)
+@user_passes_test(has_add_capital_permission, login_url='permission_denied')
+def confirm_delete_view(request, model_class, pk, var_name):
+    permission_required = 'core.add_capital'
+    
+    # Retrieve the object for the given model class
+    obj = get_object_or_404(model_class, pk=pk)
+
+    # Check if the user has the required permission
+    if not request.user.has_perm(permission_required):
+        return HttpResponseForbidden("You don't have permission to delete this object.")
+
+    template_name = "core/confirm_delete.html"
+    
+    context = {
+        'var_name': var_name,
+        'obj': obj,
+        'delete_object': f'{var_name}-delete',
+    }
+
+    return render(request, template_name, context)
+
+@login_required
+@permission_required('core.add_capital', raise_exception=True)
+@user_passes_test(has_add_capital_permission, login_url='permission_denied')
+def delete_object_view(request, model_class, pk, var_name):
+    permission_required = 'core.add_capital'
+    # Retrieve the object for the given model class
+    obj = get_object_or_404(model_class, pk=pk)
+
+    if not request.user.has_perm(permission_required):
+        return HttpResponseForbidden("You don't have permission to delete this object.")
+    
+    # Delete the object
+    obj.delete()
+    
+    # Redirect to the success URL
+    success_url_name = f'{var_name}s_all'  # Adjust the success URL as needed
+    success_url = reverse(success_url_name)
+    
+    # Display a success message
+    messages.success(request, f"{var_name} has been deleted successfully.")
+    
+    return redirect(success_url)
+
+
+def generic_download(request, model_class, var_name):
+    # Fetch all objects for the specified model
+    items = model_class.objects.all()
+
+    response = HttpResponse(content_type='text/csv')
+    current_datetime = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    file_name = f"social_complexity_{var_name}_{current_datetime}.csv"
+
+    response['Content-Disposition'] = f'attachment; filename="{file_name}"'
+
+    if var_name in ["largest_communication_distance", "fastest_individual_communication", "military_level"]:
+        var_name_with_from = var_name + "_from"
+        var_name_with_to = var_name + "_to"
+    else:
+        var_name_with_from = var_name
+        var_name_with_to = None
+
+    writer = csv.writer(response, delimiter='|')
+    if var_name in ["largest_communication_distance", "fastest_individual_communication", "military_level"]:
+        writer.writerow(['variable_name', 'year_from', 'year_to', 'polity_name', 'polity_new_ID', 'polity_old_ID',
+                    var_name_with_from, var_name_with_to, 'confidence', 'is_disputed', 'is_uncertain', 'expert_checked', 'DRB_reviewed'])
+    else:
+        writer.writerow(['variable_name', 'year_from', 'year_to', 'polity_name', 'polity_new_ID', 'polity_old_ID',
+                    var_name, 'confidence', 'is_disputed', 'is_uncertain', 'expert_checked', 'DRB_reviewed'])
+    for obj in items:
+        if var_name in ["largest_communication_distance", "fastest_individual_communication", "military_level"]:
+            dynamic_value_from = getattr(obj, var_name_with_from, '')
+            dynamic_value_to = getattr(obj, var_name_with_to, '')
+            writer.writerow([obj.name, obj.year_from, obj.year_to,
+                            obj.polity.long_name, obj.polity.new_name, obj.polity.name, dynamic_value_from, dynamic_value_to, obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
+                            obj.expert_reviewed, obj.drb_reviewed,])
+        else:
+            dynamic_value = getattr(obj, var_name, '')
+            writer.writerow([obj.name, obj.year_from, obj.year_to,
+                            obj.polity.long_name, obj.polity.new_name, obj.polity.name, dynamic_value, obj.get_tag_display(), obj.is_disputed, obj.is_uncertain,
+                            obj.expert_reviewed, obj.drb_reviewed,])
+
+    return response
+
+@login_required
+@permission_required('core.add_capital', raise_exception=True)
+@user_passes_test(has_add_capital_permission, login_url='permission_denied')
+def generic_metadata_download(request, var_name, var_name_display, var_section, var_subsection, var_main_desc):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = f'attachment; filename="metadata_{var_name}s.csv"'
+    
+    my_meta_data_dic = {'notes': 'No_Actual_note', 'main_desc': var_main_desc, 'main_desc_source': 'NOTHING', 'section': var_section, 'subsection': var_subsection}
+    my_meta_data_dic_inner_vars = {'general_postal_service': {'min': None, 'max': None, 'scale': None, 'var_exp_source': None, 'var_exp': f'The {var_name_display} for a polity.', 'units': None, 'choices': 'ABSENT_PRESENT_CHOICES', 'null_meaning': None}}
+
+    writer = csv.writer(response, delimiter='|')
+    # bring in the meta data nedded
+    for k, v in my_meta_data_dic.items():
+        writer.writerow([k, v])
+
+    for k_in, v_in in my_meta_data_dic_inner_vars.items():
+        writer.writerow([k_in,])
+        for inner_key, inner_value in v_in.items():
+            if inner_value:
+                writer.writerow([inner_key, inner_value])
+
+    return response
+
+
+
+# def generic_delete_view(request, model_class, pk, var_name):
+#     permission_required = 'core.add_capital'
+    
+#     # Retrieve the object for the given model class
+#     #obj = get_object_or_404(model_class, pk=request.POST.get(pk))
+#     obj = get_object_or_404(model_class, pk=pk)
+
+#     # Check if the user has the required permission
+#     if not request.user.has_perm(permission_required):
+#         return HttpResponseForbidden("You don't have permission to delete this object.")
+
+#     # Delete the object
+#     #obj.delete()
+
+#     # Redirect to the success URL
+#     success_url_name = var_name + "s_all"
+#     success_url = reverse(success_url_name)
+
+#     template_name = "core/delete_general.html"
+    
+#     #return HttpResponseRedirect(success_url)
+#     # Display a success message
+#     messages.success(request, f"{var_name} has been deleted successfully.")
+
+#     # Redirect or render a template
+#     return render(request, template_name, {})
+
+@login_required
+@permission_required('core.add_capital', raise_exception=True)
+@user_passes_test(has_add_capital_permission, login_url='permission_denied')
+def confirm_delete_view(request, model_class, pk, var_name):
+    permission_required = 'core.add_capital'
+    
+    # Retrieve the object for the given model class
+    obj = get_object_or_404(model_class, pk=pk)
+
+    # Check if the user has the required permission
+    if not request.user.has_perm(permission_required):
+        return HttpResponseForbidden("You don't have permission to delete this object.")
+
+    template_name = "core/confirm_delete.html"
+    
+    context = {
+        'var_name': var_name,
+        'obj': obj,
+        'delete_object': f'{var_name}-delete',
+    }
+
+    return render(request, template_name, context)
+
+@login_required
+@permission_required('core.add_capital', raise_exception=True)
+@user_passes_test(has_add_capital_permission, login_url='permission_denied')
+def delete_object_view(request, model_class, pk, var_name):
+    permission_required = 'core.add_capital'
+    # Retrieve the object for the given model class
+    obj = get_object_or_404(model_class, pk=pk)
+
+    if not request.user.has_perm(permission_required):
+        return HttpResponseForbidden("You don't have permission to delete this object.")
+    
+    # Delete the object
+    obj.delete()
+    
+    # Redirect to the success URL
+    success_url_name = f'{var_name}s_all'  # Adjust the success URL as needed
+    success_url = reverse(success_url_name)
+    
+    # Display a success message
+    messages.success(request, f"{var_name} has been deleted successfully.")
+    
+    return redirect(success_url)

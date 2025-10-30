@@ -2,11 +2,12 @@ import json
 from django.contrib.gis.geos import MultiPolygon, Polygon, GEOSGeometry
 from django.test import TestCase, Client
 from django.urls import reverse
-from ..models import VideoShapefile, GADMShapefile, GADMCountries, GADMProvinces, Polity, Capital
-from ...general.models import Polity_capital, Polity_peak_years, Polity_language
-from ...sc.models import Judge
+from ..models import Cliopatria, GADMShapefile, GADMCountries, GADMProvinces, Polity, Capital
+from ...general.models import Polity_capital, Polity_peak_years, Polity_language, Polity_religious_tradition, Polity_suprapolity_relations
+from ...sc.models import Judge, Settlement_hierarchy, Religious_level, Military_level, Administrative_level
+from ...wf.models import Copper
 from ...rt.models import Gov_res_pub_pros
-from ..views import get_provinces, get_polity_shape_content, get_all_polity_capitals, assign_variables_to_shapes, assign_categorical_variables_to_shapes
+from ..views import get_provinces, get_polity_shape_content, get_all_polity_capitals, assign_variables_to_shapes, assign_categorical_variables_to_shapes, get_all_suprapolity_relations
 from ..templatetags.core_tags import get_polity_capitals, polity_map
 
 
@@ -26,51 +27,55 @@ class ShapesTest(TestCase):
             name='TestPolity',
             id=self.pk,
             long_name='TestPolity',
-            new_name='Test seshat_id'
+            new_name='IqAbbs1'
         )
-        Polity.objects.create(
+        self.polity2 = Polity.objects.create(
             name='TestPolity2',
             id=2,
             long_name='TestPolity2',
-            new_name='Test seshat_id 2',
+            new_name='Cn5Dyna',
             start_year=-100,
             end_year=1100
         )
-        Polity.objects.create(
+        self.polity3 = Polity.objects.create(
             name='TestPolity3',
             id=3,
             long_name='TestPolity3',
-            new_name='Test seshat_id 3',
+            new_name='at_habsburg_1',
             start_year=-100,
             end_year=1100
         )
-        self.video_shapefile = VideoShapefile.objects.create(
+        self.cliopatria_shapefile = Cliopatria.objects.create(
             id=1,
             geom=self.square,
             simplified_geom=self.square,
-            name="Test shape",
-            polity="Testpolityname",
-            seshat_id="Test seshat_id",
+            name="Testpolityname",
+            seshat_id="IqAbbs1",
             area=100.0,
             start_year=2000,
             end_year=2020,
             polity_start_year=2000,
             polity_end_year=2020,
-            colour="#FFFFFF"
+            colour="#FFFFFF",
+            components="Test components",
+            member_of="Test member_of",
+            wikipedia_name="Test Wikipedia"
         )
-        VideoShapefile.objects.create(
+        Cliopatria.objects.create(
             id=2,
             geom=self.square,
             simplified_geom=self.square,
-            name="Test shape 2",
-            polity="Testpolityname2",
-            seshat_id="Test seshat_id 2",
+            name="Testpolityname2",
+            seshat_id="Cn5Dyna",
             area=100.0,
             start_year=0,
             end_year=1000,
             polity_start_year=0,
             polity_end_year=1000,
-            colour="#FFFFFF"
+            colour="#FFFFFF",
+            components="Test components",
+            member_of="Test member_of",
+            wikipedia_name="Test Wikipedia 2"
         )
         self.gadm_shapefile = GADMShapefile.objects.create(
             geom=self.square,
@@ -133,6 +138,13 @@ class ShapesTest(TestCase):
             year_to=2004,
             polity_id=2
         )
+        Copper.objects.create(
+            name='copper',
+            copper='present',
+            year_from=2003,
+            year_to=2004,
+            polity_id=2
+        )
         Gov_res_pub_pros.objects.create(
             name='gov_res_pub_pros',
             coded_value='absent',
@@ -154,13 +166,64 @@ class ShapesTest(TestCase):
             year_to=2007,
             polity_id=2
         )
+        Polity_religious_tradition.objects.create(
+            name='religious_tradition',
+            religious_tradition='Christianity',
+            polity_id=2
+        )
+        Polity_religious_tradition.objects.create(
+            name='religious_tradition',
+            religious_tradition='Islam',
+            polity_id=2
+        )
+        Settlement_hierarchy.objects.create(
+            name='settlement_hierarchy',
+            settlement_hierarchy_from=6,
+            settlement_hierarchy_to=7,
+            polity_id=2
+        )
+        Religious_level.objects.create(
+            name='religious_level',
+            religious_level_from=9,
+            religious_level_to=10,
+            polity_id=2
+        )
+        Military_level.objects.create(
+            name='military_level',
+            military_level_from=13,
+            military_level_to=14,
+            polity_id=2
+        )
+        Administrative_level.objects.create(
+            name='administrative_level',
+            administrative_level_from=5,
+            administrative_level_to=6,
+            polity_id=2
+        )
+        Polity_suprapolity_relations.objects.create(
+            polity=self.polity,
+            other_polity=self.polity2,
+            supra_polity_relations='vassalage',
+            year_from=2000,
+            year_to=2020
+        )
+        Polity_suprapolity_relations.objects.create(
+            polity=self.polity,
+            other_polity=self.polity3,
+            supra_polity_relations='vassalage',
+        )
+        Polity_suprapolity_relations.objects.create(
+            polity=self.polity2,
+            other_polity=self.polity3,
+            supra_polity_relations='personal union',
+        )
 
     # Model tests
 
-    def test_video_shapefile_creation(self):
-        """Test the creation of a VideoShapefile instance."""
-        self.assertIsInstance(self.video_shapefile, VideoShapefile)
-        self.assertEqual(self.video_shapefile.name, "Test shape")
+    def test_cliopatria_shapefile_creation(self):
+        """Test the creation of a Cliopatria instance."""
+        self.assertIsInstance(self.cliopatria_shapefile, Cliopatria)
+        self.assertEqual(self.cliopatria_shapefile.name, "Testpolityname")
 
     def test_gadm_shapefile_creation(self):
         """Test the creation of a GADMShapefile instance."""
@@ -199,9 +262,8 @@ class ShapesTest(TestCase):
         expected_result = {
             'shapes': [
                 {
-                    'seshat_id': 'Test seshat_id',
-                    'name': 'Test shape',
-                    'polity': 'Testpolityname',
+                    'seshat_id': 'IqAbbs1',
+                    'name': 'Testpolityname',
                     'start_year': 2000,
                     'end_year': 2020,
                     'polity_start_year': 2000,
@@ -209,12 +271,14 @@ class ShapesTest(TestCase):
                     'colour': "#FFFFFF",
                     'area': 100.0,
                     'geom_json': self.geo_square,
-                    'id': 1
+                    'id': 1,
+                    'components': 'Test components',
+                    'member_of': 'Test member_of',
+                    'wikipedia_name': 'Test Wikipedia'
                 },
                 {
-                    'seshat_id': 'Test seshat_id 2',
-                    'name': 'Test shape 2',
-                    'polity': 'Testpolityname2',
+                    'seshat_id': 'Cn5Dyna',
+                    'name': 'Testpolityname2',
                     'start_year': 0,
                     'end_year': 1000,
                     'polity_start_year': 0,
@@ -222,7 +286,10 @@ class ShapesTest(TestCase):
                     'colour': "#FFFFFF",
                     'area': 100.0,
                     'geom_json': self.geo_square,
-                    'id': 2
+                    'id': 2,
+                    'components': 'Test components',
+                    'member_of': 'Test member_of',
+                    'wikipedia_name': 'Test Wikipedia 2'
                 }
             ],
             'earliest_year': 0,
@@ -230,11 +297,57 @@ class ShapesTest(TestCase):
             'tick_years': json.dumps([0, 1010, 2020]),
             'latest_year': 2020,
             'seshat_id_page_id': {
-                'Test seshat_id': {'id': 1, 'long_name': 'TestPolity'},
-                'Test seshat_id 2': {'id': 2, 'long_name': 'TestPolity2'}
+                'IqAbbs1': {'id': 1, 'long_name': 'TestPolity'},
+                'Cn5Dyna': {'id': 2, 'long_name': 'TestPolity2'}
             }
         }
         result = get_polity_shape_content(tick_number=3)
+
+        self.assertEqual(result, expected_result)
+
+    def test_get_polity_shape_content_no_geometries(self):
+        """Test the get_polity_shape_content function with geometries=False."""
+        expected_result = {
+            'shapes': [
+                {
+                    'seshat_id': 'IqAbbs1',
+                    'name': 'Testpolityname',
+                    'start_year': 2000,
+                    'end_year': 2020,
+                    'polity_start_year': 2000,
+                    'polity_end_year': 2020,
+                    'colour': "#FFFFFF",
+                    'area': 100.0,
+                    'id': 1,
+                    'components': 'Test components',
+                    'member_of': 'Test member_of',
+                    'wikipedia_name': 'Test Wikipedia'
+                },
+                {
+                    'seshat_id': 'Cn5Dyna',
+                    'name': 'Testpolityname2',
+                    'start_year': 0,
+                    'end_year': 1000,
+                    'polity_start_year': 0,
+                    'polity_end_year': 1000,
+                    'colour': "#FFFFFF",
+                    'area': 100.0,
+                    'id': 2,
+                    'components': 'Test components',
+                    'member_of': 'Test member_of',
+                    'wikipedia_name': 'Test Wikipedia 2'
+                }
+            ],
+            'earliest_year': 0,
+            'display_year': 0,
+            'tick_years': json.dumps([0, 1010, 2020]),
+            'latest_year': 2020,
+            'seshat_id_page_id': {
+                'IqAbbs1': {'id': 1, 'long_name': 'TestPolity'},
+                'Cn5Dyna': {'id': 2, 'long_name': 'TestPolity2'}
+            }
+        }
+        result = get_polity_shape_content(tick_number=3, geometries=False)
 
         self.assertEqual(result, expected_result)
 
@@ -246,9 +359,8 @@ class ShapesTest(TestCase):
         expected_result = {
             'shapes': [
                 {
-                    'seshat_id': 'Test seshat_id',
-                    'name': 'Test shape',
-                    'polity': 'Testpolityname',
+                    'seshat_id': 'IqAbbs1',
+                    'name': 'Testpolityname',
                     'start_year': 2000,
                     'end_year': 2020,
                     'polity_start_year': 2000,
@@ -256,7 +368,10 @@ class ShapesTest(TestCase):
                     'colour': "#FFFFFF",
                     'area': 100.0,
                     'geom_json': self.geo_square,
-                    'id': 1
+                    'id': 1,
+                    'components': 'Test components',
+                    'member_of': 'Test member_of',
+                    'wikipedia_name': 'Test Wikipedia'
                 }
             ],
             'earliest_year': 0,  # This is the earliest year in the database, not the earliest year of the polity
@@ -264,7 +379,7 @@ class ShapesTest(TestCase):
             'tick_years': json.dumps([0, 1010, 2020]),
             'latest_year': 2020,
             'seshat_id_page_id': {
-                'Test seshat_id': {'id': 1, 'long_name': 'TestPolity'}
+                'IqAbbs1': {'id': 1, 'long_name': 'TestPolity'}
             }
         }
         result = get_polity_shape_content(displayed_year=2000, tick_number=3)
@@ -279,9 +394,8 @@ class ShapesTest(TestCase):
         expected_result = {
             'shapes': [
                 {
-                    'seshat_id': 'Test seshat_id',
-                    'name': 'Test shape',
-                    'polity': 'Testpolityname',
+                    'seshat_id': 'IqAbbs1',
+                    'name': 'Testpolityname',
                     'start_year': 2000,
                     'end_year': 2020,
                     'polity_start_year': 2000,
@@ -289,7 +403,10 @@ class ShapesTest(TestCase):
                     'colour': "#FFFFFF",
                     'area': 100.0,
                     'geom_json': self.geo_square,
-                    'id': 1
+                    'id': 1,
+                    'components': 'Test components',
+                    'member_of': 'Test member_of',
+                    'wikipedia_name': 'Test Wikipedia'
                 }
             ],
             'earliest_year': 2000,  # This is the earliest year of the polity
@@ -297,16 +414,16 @@ class ShapesTest(TestCase):
             'tick_years': json.dumps([2000, 2010, 2020]),
             'latest_year': 2020,
             'seshat_id_page_id': {
-                'Test seshat_id': {'id': 1, 'long_name': 'TestPolity'}
+                'IqAbbs1': {'id': 1, 'long_name': 'TestPolity'}
             }
         }
-        result = get_polity_shape_content(seshat_id='Test seshat_id', tick_number=3)
+        result = get_polity_shape_content(seshat_id='IqAbbs1', tick_number=3)
 
         self.assertEqual(result, expected_result)
 
     def test_get_polity_shape_content_displayed_year_and_seshat_id_both_set(self):
         """Test that a ValueError is raised if both displayed_year and seshat_id are set."""
-        self.assertRaises(ValueError, get_polity_shape_content, displayed_year=2000, seshat_id='Test seshat_id', tick_number=3)
+        self.assertRaises(ValueError, get_polity_shape_content, displayed_year=2000, seshat_id='IqAbbs1', tick_number=3)
 
     def test_get_polity_capitals(self):
         """Test the get_polity_capitals function."""
@@ -319,15 +436,25 @@ class ShapesTest(TestCase):
         """Test the get_all_polity_capitals function."""
         result = get_all_polity_capitals()
         self.assertEqual(result,
-                        {'Test seshat_id': [
+                        {'IqAbbs1': [
                                 {'capital': 'Test Capital', 'latitude': 51.567522, 'longitude': -0.1294531, 'year_from': 2000, 'year_to': 2020}
                             ],
-                        'Test seshat_id 2': [
+                        'Cn5Dyna': [
                                 {'capital': 'Test Capital 2A', 'latitude': 51.567523, 'longitude': -0.1294532, 'year_from': 0, 'year_to': 100},
                                 {'capital': 'Test Capital 2', 'latitude': 51.567523, 'longitude': -0.1294532, 'year_from': -100, 'year_to': 1100}
                             ]
                         }
         )
+
+    def test_get_all_suprapolity_relations(self):
+        """Test the get_all_suprapolity_relations function."""
+        result = get_all_suprapolity_relations()
+        self.assertEqual(result[1][0], {'other_polity_id': 2, 'supra_polity_relations': 'vassalage', 'year_from': 2000, 'year_to': 2020, 'other_polity_is_child': False})
+        self.assertEqual(result[1][1], {'other_polity_id': 3, 'supra_polity_relations': 'vassalage', 'year_from': None, 'year_to': None, 'other_polity_is_child': False})
+        self.assertEqual(result[2][0], {'other_polity_id': 1, 'supra_polity_relations': 'vassalage', 'year_from': 2000, 'year_to': 2020, 'other_polity_is_child': True})
+        self.assertEqual(result[2][1], {'other_polity_id': 3, 'supra_polity_relations': 'personal union', 'year_from': None, 'year_to': None, 'other_polity_is_child': False})
+        self.assertEqual(result[3][0], {'other_polity_id': 1, 'supra_polity_relations': 'vassalage', 'year_from': None, 'year_to': None, 'other_polity_is_child': True})
+        self.assertEqual(result[3][1], {'other_polity_id': 2, 'supra_polity_relations': 'personal union', 'year_from': None, 'year_to': None, 'other_polity_is_child': False})
 
     def test_polity_map(self):
         """Test the polity_map template tag."""
@@ -335,9 +462,8 @@ class ShapesTest(TestCase):
             'content': {
                 'shapes': [
                     {
-                        'seshat_id': 'Test seshat_id',
-                        'name': 'Test shape',
-                        'polity': 'Testpolityname',
+                        'seshat_id': 'IqAbbs1',
+                        'name': 'Testpolityname',
                         'start_year': 2000,
                         'end_year': 2020,
                         'polity_start_year': 2000,
@@ -345,7 +471,10 @@ class ShapesTest(TestCase):
                         'colour': "#FFFFFF",
                         'area': 100.0,
                         'geom_json': self.geo_square,
-                        'id': 1
+                        'id': 1,
+                        'components': 'Test components',
+                        'member_of': 'Test member_of',
+                        'wikipedia_name': 'Test Wikipedia'
                     }
                 ],
                 'earliest_year': 2000,
@@ -353,7 +482,7 @@ class ShapesTest(TestCase):
                 'latest_year': 2020,
                 'tick_years': json.dumps([2000, 2010, 2020]),
                 'seshat_id_page_id': {
-                    'Test seshat_id': {'id': 1, 'long_name': 'TestPolity'}
+                    'IqAbbs1': {'id': 1, 'long_name': 'TestPolity'}
                 },
                 'include_polity_map': True,
                 'capitals_info': [
@@ -361,6 +490,7 @@ class ShapesTest(TestCase):
                 ]
             }
         }
+
         result = polity_map(self.pk, test=True)
     
         self.assertEqual(result, expected_result)
@@ -371,9 +501,8 @@ class ShapesTest(TestCase):
             'content': {
                 'shapes': [
                     {
-                        'seshat_id': 'Test seshat_id 2',
-                        'name': 'Test shape 2',
-                        'polity': 'Testpolityname2',
+                        'seshat_id': 'Cn5Dyna',
+                        'name': 'Testpolityname2',
                         'start_year': 0,
                         'end_year': 1000,
                         'polity_start_year': 0,  # Note: this is taken from the shape objectm, not the polity object (they don't match in this test case)
@@ -381,7 +510,10 @@ class ShapesTest(TestCase):
                         'colour': "#FFFFFF",
                         'area': 100.0,
                         'geom_json': self.geo_square,
-                        'id': 2
+                        'id': 2,
+                        'components': 'Test components',
+                        'member_of': 'Test member_of',
+                        'wikipedia_name': 'Test Wikipedia 2'
                     }
                 ],
                 'earliest_year': 0,
@@ -389,7 +521,7 @@ class ShapesTest(TestCase):
                 'latest_year': 1000,
                 'tick_years': json.dumps([0, 500, 1000]),
                 'seshat_id_page_id': {
-                    'Test seshat_id 2': {'id': 2, 'long_name': 'TestPolity2'}
+                    'Cn5Dyna': {'id': 2, 'long_name': 'TestPolity2'}
                 },
                 'include_polity_map': True,
                 'capitals_info': [
@@ -398,6 +530,7 @@ class ShapesTest(TestCase):
                 ]
             }
         }
+
         result = polity_map(2, test=True)
 
         self.assertEqual(result, expected_result)
@@ -432,9 +565,8 @@ class ShapesTest(TestCase):
         """Test the assign_variables_to_shapes function."""
         shapes = [
                     {
-                        'seshat_id': 'Test seshat_id 2',
-                        'name': 'Test shape 2',
-                        'polity': 'Testpolityname2',
+                        'seshat_id': 'Cn5Dyna',
+                        'name': 'Testpolityname2',
                         'start_year': 0,
                         'end_year': 1000,
                         'polity_start_year': 0,
@@ -442,13 +574,16 @@ class ShapesTest(TestCase):
                         'colour': "#FFFFFF",
                         'area': 100.0,
                         'geom_json': self.geo_square,
-                        'id': 2
+                        'id': 2,
+                        'components': 'Test components',
+                        'member_of': 'Test member_of',
+                        'wikipedia_name': 'Test Wikipedia'
                     }
                 ]
         app_map = {
             'sc': 'Social Complexity Variables',
             'wf': 'Warfare Variables (Military Technologies)',
-            'rt': 'Religion Tolerance'
+            'rt': 'Religion Variables'
         }
         result_shapes, result_variables = assign_variables_to_shapes(shapes, app_map)
         # Choose some example variables to test
@@ -456,15 +591,23 @@ class ShapesTest(TestCase):
             'formatted': 'Judge',
             'full_name': 'Law: Judge'
         }
+        expected_result_variables_copper = {
+            'formatted': 'Copper',
+            'full_name': 'Military use of Metals: Copper'
+        }
         expected_result_variables_gov_res_pub_pros = {
             'formatted': 'Government Restrictions on Public Proselytizings',
-            'full_name': 'Government Restrictions: Government Restrictions on Public Proselytizings'
+            'full_name': 'Religious Tolerance: Government Restrictions on Public Proselytizings'
         }
         self.assertEqual(result_variables['Social Complexity Variables']['judge'], expected_result_variables_judge)
-        self.assertEqual(result_variables['Religion Tolerance']['gov_res_pub_pros'], expected_result_variables_gov_res_pub_pros)
+        self.assertEqual(result_variables['Warfare Variables (Military Technologies)']['copper'], expected_result_variables_copper)
+        self.assertEqual(result_variables['Religion Variables']['gov_res_pub_pros'], expected_result_variables_gov_res_pub_pros)
+
         # Test that the shapes have been updated with the variables
         self.assertEqual(result_shapes[0]['Judge'], 'present')
         self.assertEqual(result_shapes[0]['Judge_dict'], {'present': [2003, 2004]})
+        self.assertEqual(result_shapes[0]['Copper'], 'present')
+        self.assertEqual(result_shapes[0]['Copper_dict'], {'present': [2003, 2004]})
         self.assertEqual(result_shapes[0]['Government Restrictions on Public Proselytizings'], 'absent')
         self.assertEqual(result_shapes[0]['Government Restrictions on Public Proselytizings_dict'], {'absent': [2002, 2003]})
 
@@ -472,9 +615,8 @@ class ShapesTest(TestCase):
         """Test the assign_categorical_variables_to_shapes function."""
         shapes = [
                     {
-                        'seshat_id': 'Test seshat_id 2',
-                        'name': 'Test shape 2',
-                        'polity': 'Testpolityname2',
+                        'seshat_id': 'Cn5Dyna',
+                        'name': 'Testpolityname2',
                         'start_year': 0,
                         'end_year': 1000,
                         'polity_start_year': 0,
@@ -482,7 +624,10 @@ class ShapesTest(TestCase):
                         'colour': "#FFFFFF",
                         'area': 100.0,
                         'geom_json': self.geo_square,
-                        'id': 2
+                        'id': 2,
+                        'components': 'Test components',
+                        'member_of': 'Test member_of',
+                        'wikipedia_name': 'Test Wikipedia'
                     }
                 ]
         result_shapes, result_variables = assign_categorical_variables_to_shapes(shapes, {})
@@ -494,3 +639,8 @@ class ShapesTest(TestCase):
         self.assertEqual(result_shapes[0]['language'], ['English', 'French'])
         self.assertEqual(result_shapes[0]['language_dict']['English'], [1998, 2000])
         self.assertEqual(result_shapes[0]['language_dict']['French'], [1999, 2007])
+        self.assertEqual(result_shapes[0]['religious_tradition'], ['Christianity', 'Islam'])
+        self.assertEqual(result_shapes[0]['settlement_hierarchy'], [6, 7])
+        self.assertEqual(result_shapes[0]['religious_level'], [9, 10])
+        self.assertEqual(result_shapes[0]['military_level'], [13, 14])
+        self.assertEqual(result_shapes[0]['administrative_level'], [5, 6])

@@ -6,9 +6,30 @@ urlpatterns = [path('', views.seshatindex, name='seshat-index'),]
 urlpatterns += [path('methods/', views.seshatmethods, name='seshat-methods'),]
 urlpatterns += [path('whoweare/', views.seshatwhoweare, name='seshat-whoweare'),]
 urlpatterns += [path('codebook', views.seshatcodebookold, name='seshat-codebook'),]
+urlpatterns += [path('terms', views.terms_view, name='seshat-terms'),]
+
+# terms
+urlpatterns += [
+    path("terms/current/", views.terms_current, name="terms_current"),
+    path("terms/accept/", views.terms_accept, name="terms_accept"),
+     path("terms/launch/", views.show_terms_then_return, name="terms_launch"),
+
+    # ... other core URLs
+]
 urlpatterns += [path('downloads_page/', views.seshatolddownloads, name='seshat-olddownloads'),]
-urlpatterns += [path('acknowledgements/', views.seshatacknowledgements, name='seshat-acknowledgements'),]
+urlpatterns += [
+    path('acknowledgements/', views.seshatacknowledgements, name='seshat-acknowledgements'),
+    path('get-description/<str:model_name>/<int:obj_id>/', views.get_description, name='get-description'),
+    path('get-description-brief/<str:model_name>/<int:obj_id>/', views.get_description_brief, name='get-description-brief'),
+     path('download-settlements/', views.download_habitation_sites_csv, name='download_settlements'),
+
+
+]
 urlpatterns += [path('download_oldcsv/<str:file_name>/', views.download_oldcsv, name='download_oldcsv'),]
+urlpatterns += [path('seshat-research-network/', views.SeshatExpertListView.as_view(), name='seshat-research-network'),]
+urlpatterns += [path('seshat-permission-discussion/', views.seshat_permission_discussion, name='seshat-permission-discussion'),
+               path('download-seshat-regions/', views.export_seshat_regions_csv, name='download_seshat_regions'),
+]
 
 urlpatterns += [path('code_book_new_1', views.seshatcodebooknew1, name='code_book_1'),]
 #urlpatterns += [path('code_book_new_2', views.download_oldcsv, name='code_book_2'),]
@@ -17,13 +38,14 @@ urlpatterns += [path('code_book_new_1', views.seshatcodebooknew1, name='code_boo
 
 urlpatterns  += [path('download_csv_all_polities/', views.download_csv_all_polities,name='download_csv_all_polities'),]
 
-    
+
 
 
 urlpatterns += [path('polity_filter_options/', views.polity_filter_options_view, name='polity_filter_options'),]
 
 
 urlpatterns += [
+     path('core/pol_ter/', views.territory_plot_view, name='my_1'),
      path('core/religions_all/', views.ReligionListView.as_view(), name='religion_list'),
      path('core/create_religion/', views.religion_create, name='religion_create'),
      path('core/update_religion/<int:pk>/', views.religion_update, name='religion_update'),
@@ -51,6 +73,15 @@ urlpatterns += [
      path('core/polities/<int:pk>/update/',
          views.PolityUpdate.as_view(), name="polity-update"),
 
+    path("core/polity-usage/<int:polity_id>", views.polity_usage_view, name="polity-usage"),
+    #path("core/polity-usages/", views.polity_usage_view_all, name="polity-usages"),
+
+
+     # City/Settlement
+    path('core/settlements/', views.SettlementListView.as_view(), name='settlements'),
+    path('core/settlement/<int:pk>', views.SettlementDetailView.as_view(), name='settlement-detail-main'),
+
+
 
     path('core/ngas/create/', views.NgaCreate.as_view(),
          name="nga-create"),
@@ -70,20 +101,27 @@ urlpatterns += [
          name="capital-download"),
 
 
-    path('search/', views.search_view, name='search'),
+     path('search/', views.search_view, name='search'),
      path('search_suggestions/', views.search_suggestions, name='search_suggestions'),
-    path('signup/', views.signup_traditional, name='signup'),
-    path('signup_followup/', views.signupfollowup, name='signup-followup'),
-    # re_path(r'^account_activation_sent/$', views.account_activation_sent,
-    #         name='account_activation_sent'),
-    # re_path(r'^activate/(?P<uidb64>[0-9A-Za-z_\-]+)/(?P<token>[0-9A-Za-z]{1,13}-[0-9A-Za-z]{1,20})/$',
-    #         views.activate, name='activate'),
-    path('account_activation_sent/', views.account_activation_sent,
-         name='account_activation_sent'),
-    path('activate/<slug:uidb64>/<slug:token>/',
+     path('signup/', views.signup_traditional, name='signup'),
+     path('signup_followup/', views.signupfollowup, name='signup-followup'),
+     # re_path(r'^account_activation_sent/$', views.account_activation_sent,
+     #         name='account_activation_sent'),
+     # re_path(r'^activate/(?P<uidb64>[0-9A-Za-z_\-]+)/(?P<token>[0-9A-Za-z]{1,13}-[0-9A-Za-z]{1,20})/$',
+     #         views.activate, name='activate'),
+     path('account_activation_sent/', views.account_activation_sent,
+          name='account_activation_sent'),
+     path('activate/<slug:uidb64>/<slug:token>/',
          views.activate, name='activate'),
-    path('variablehierarchy/', views.variablehierarchysetting,
-         name='variablehierarchysetting'),
+     #path('variablehierarchy/', views.variablehierarchysetting,
+     #    name='variablehierarchysetting'),
+     path('variable/create/', views.create_variable, name='create_variable'),
+     path('variable/<int:pk>/update/', views.update_variable, name='update_variable'),
+     path('ajax/load-subsections/', views.load_subsections, name='ajax_load_subsections'),
+     path('variable-hierarchy/', views.variable_hierarchy_view, name='variable_hierarchy'),
+     # Modal create URLs
+     path('ajax/create-section/', views.create_section_ajax, name='ajax_create_section'),
+     path('ajax/create-subsection/', views.create_subsection_ajax, name='ajax_create_subsection'),
      path('synczotero/', views.synczotero, name='synczotero'),
      path('synczoteromanually/', views.synczoteromanually, name='synczoteromanually'),
      path('synczotero100/', views.synczotero100, name='synczotero100'),
@@ -113,6 +151,12 @@ urlpatterns += [
          name='seshatcomment-detail'),
     path('core/seshatcomments/<int:pk>/update/',
          views.SeshatCommentUpdate.as_view(), name="seshatcomment-update"),
+    path('core/seshatcomments/verify_expert/<int:pk>/<str:my_app_name>/<str:my_model>/', views.verify_expert, name='verify_expert'),
+    path('core/seshatcomments/delete_verify_expert/<int:pk>/<str:my_app_name>/<str:my_model>/', views.delete_verify_expert, name='delete_verify_expert'),
+     path("bulk-verify-expert/", views.bulk_verify_expert, name="bulk-verify-expert"),
+
+    #path('core/seshatcomments/bulk_verify_expert/<int:pk>/<str:my_app_name>/<str:my_model>/', views.bulk_verify_expert, name='bulk_verify_expert'),
+    path('core/seshatcomments/verify_expert', views.verify_expert2, name='verify_expert2'),
     path('core/seshatcomments/<int:pk>/delete/',
          views.SeshatCommentDelete.as_view(), name="seshatcomment-delete"),
     # Download
@@ -150,9 +194,13 @@ urlpatterns += [
          views.SeshatPrivateCommentUpdate.as_view(), name="seshatprivatecomment-update"),
      path('core/seshatprivatecommentparts/create2/<int:private_com_id>/', views.seshat_private_comment_part_create_from_null_view,
          name="seshatprivatecommentpart-create2"),
+     path('comment/new/<int:private_com_id>/<slug:app_name>/<slug:model_name>/<int:instance_id>/', views.seshat_private_comment_part_create_from_null_view_for_a_model, name='private-comment-create-from-model'),
+
 
     path('core/seshatprivatecommentparts/<int:pk>/update/<int:private_com_id>/',
          views.SeshatPrivateCommentPartUpdate.as_view(), name="seshatprivatecommentpart-update"),
+    path('core/xxyyzz/<int:com_id>/',
+         views.xxyyzz, name="xxyyzz"),
 
     # Download
     #path('balancedownload/', views.balance_download,
@@ -162,15 +210,21 @@ urlpatterns += [
 urlpatterns += [path('core/discussion_room/', views.discussion_room, name="discussion_room"),]
 urlpatterns += [path('core/nlp_datapoints/', views.nlp_datapoints, name="nlp_datapoints"),]
 urlpatterns += [path('core/nlp_datapoints_2/', views.nlp_datapoints_2, name="nlp_datapoints_2"),]
+urlpatterns += [path('core/all_datatypes/', views.all_datatypes, name="all_datatypes"),]
+
 
 urlpatterns += [
      path('core/not_found_404', views.four_o_four,
          name="four-o-four"),
 
+
 ]
 
 # Map urls
 urlpatterns += [path('core/world_map/', views.map_view_initial, name='world_map'),]
-urlpatterns += [path('core/world_map_one_year/', views.map_view_one_year, name='world_map_one_year'),]
 urlpatterns += [path('core/world_map_all/', views.map_view_all, name='world_map_all'),]
+urlpatterns += [path('core/world_map_all_with_vars/', views.map_view_all_with_vars, name='world_map_all_with_vars'),]
 urlpatterns += [path('core/provinces_and_countries', views.provinces_and_countries_view, name='provinces_and_countries'),]
+
+# Cliopatria page
+urlpatterns += [path('core/cliopatria/', views.cliopatria, name='cliopatria'),]

@@ -10,225 +10,796 @@
 
 <style>
     .bg-colorful {
-        background-image: linear-gradient(to right, rgb(246, 127, 127, 0.216),rgb(242, 199, 119, 0.216),rgb(151, 230, 151, 0.216));
+        background-image: linear-gradient(to right, rgb(246, 127, 127, 0.0616),rgb(242, 199, 119, 0.0616),rgb(151, 230, 151, 0.0616));
     
       }
     
       .bg-colorful-light {
-        background-image: linear-gradient(to right, rgb(246, 127, 127, 0.076),rgb(242, 199, 119, 0.076),rgb(151, 230, 151, 0.076));
+        background-image: linear-gradient(to right, rgb(246, 127, 127, 0.22),rgb(242, 199, 119, 0.22),rgb(151, 230, 151, 0.22));
         border-radius: 10px;
+        color:#782823;
       }
     
-</style>
 
-{% if user.is_authenticated and 'core.add_capital' in user.get_all_permissions and 'core.add_seshatprivatecommentpart' in user.get_all_permissions %}
+      .roboto-regular {
+        font-family: "Roboto", sans-serif;
+        font-weight: 400;
+        font-style: normal;
+      }
+      .mainform {
+        background:rgba(255, 235, 205, 0.764); 
+        border: 1px #782923 solid;
+        border-radius: 5px;
+    }
+    .privatecommentform {
+        border-radius: 5px;
+        padding-top: 0;
+        border: 1px solid #78282344;
+    }
+
+    .comment-box {
+        padding:1px;
+        margin-top: 0px;
+        border: 1px solid #f8f9fa;
+        display: inline-block; /* Adjusts width based on content */
+        border-radius: 0 5px 10px 10px; /* Sharp top-left, rounded others */
+    }
+    .extra-small {
+      font-size: 12px; /* Adjust to desired size */
+      color: gray; /* Optional: makes it less prominent */
+    }
+
+
+    
+    .bg-info-light {
+        background: #fffdf2; /* rgb(134, 134, 134);*/
+        color: dodgerblue;
+        border: 1px solid dodgerblue;   
+       }
+    
+       .bg-danger-light {
+        background: lightpink;
+    
+       }
+    
+        .my_small_link:hover {
+          color:navajowhite;
+        }
+    
+       .bg-success-light {
+        background: #fffdf2; /* rgb(134, 134, 134);*/
+        color: teal;
+        border: 1px solid teal;   
+        }
+    
+       .bg-warning-light {
+        background: #fffdf2; /* rgb(134, 134, 134);*/
+        color: darkorange;
+        border: 1px solid goldenrod;   
+       }
+    
+       .bg-uncoded-light {
+        background: #fffdf2; /* rgb(134, 134, 134);*/
+        color: darkred;
+        border: 1px solid rosybrown;
+       }
+       
+       .bg-trans-light {
+        background: cadetblue;
+    
+       }
+       
+       .custom-right-align {
+        margin-left: auto !important; /* Pushes the column to the right */
+        text-align: right !important; /* Aligns inner content to the right */
+    }
+    
+       .bg-unknown-light {
+        background: #fffdf2; /* rgb(134, 134, 134);*/
+        color: hotpink;
+        border: 1px solid hotpink;
+        }
+    
+       .bg-secondary-light {
+        background: #fffdf2;
+        color: lightcoral;
+        border: 1px solid lightcoral;
+    
+    
+       }
+    
+       .bg-absent-light {
+        background: #fffdf2; /* rgb(134, 134, 134);*/
+        color: gray;
+        border: 1px solid lightgray;   
+    
+       }
+
+
+</style>
+{% if user.is_authenticated and 'core.add_seshatprivatecommentpart' in user.get_all_permissions %}
 
 {% if object.text == "No Descriptions provided." %}
 <div class="container pt-1">
-    <h4>No Private Commnetsdiscriptions for this fact.</h4>
+    <h4>No Private Commnets for this fact.</h4>
     <h6 class="pt-3">Add one please:</h6>
     <a href="#"><button class="btn btn-danger btn-sm">Create</button></a>
 </div>
 {% else %}
-<div class="container table-responsive pt-1 mb-5">
+<div class="container table-responsive mb-5">
     <div class="row pt-3" style="vertical-align: bottom;">
-        <div class="col-md-6" >
-            <h5>Update Private Comments for:</h5>
+        <div class="col-md-12">
 
-        </div>
-        <div class="col-md-6" style="text-align:right;">
-            {% if my_app_models %}
-            {% for my_inst in my_app_models %}
-        
-            <h6>
-                {% if my_inst.commented_pols_link and user.is_authenticated  %}
-                <a href="{% url 'polities-commented'  %}" class="btn btn-info me-1 fw-bold"> &nbsp; See Commented Polities</a>
-                {% endif %}
-        
-            </h6>
-            {% endfor %}
+
+        {% for my_inst in my_app_models %}
+
+            {% if  my_inst.my_curators_list %}
+            <div class="pt-2 mb-2" style="background: #daf1de; border: 1px solid #23534744; border-radius:10px;">
+                <div class="h6 mb-2" style="font-family: Roboto Mono; color:#163832;"> &nbsp;&nbsp;<i class="fa-regular fa-square-check"></i>  This record has already been Expert Reviewed by the following Experts:
+
+            </div>
+            <div class="ps-3 h6 my-2">
+                <span class="ps-2 mt-2">
+                    <i class="fa-solid fa-check"></i> &nbsp; 
+                    {% if user|get_seshat_expert in my_inst.my_curators_list_ids %}
+                    <b><u> You</u> </b>: 
+                    {% endif %} {{ my_inst.my_curators_list }} 
+
+
+                </span> 
+            </div>
+            </div>
+                
+            {% elif my_inst.my_model == 'polity' %}
+
+            {% else %}
+            <div class="p-2 mb-3" style="background: #ffdddd; border-radius:10px;">
+                <div class="fs-6" style="font-family: Roboto Mono; color:#800000;">
+                    <i class="fa-regular fa-circle-xmark fa-lg"></i> This record has <b><u> not</u> been Expert Reviewed yet</b>.
+                </div>
+            </div>
+
             {% endif %}
+
+
+        {% if user|get_seshat_expert in my_inst.my_curators_list_ids %}
+
+        <div class="pt-3 mb-3" style="background: rgba(128, 0, 0, 0.096); border: 1px solid rgba(128, 0, 0, 0.226); border-radius:10px;">
+
+
+            <form  method="post" action="{% url 'delete_verify_expert' my_inst.my_id my_inst.my_app_name my_inst.my_model %}">
+                {% csrf_token %}
+                <div class="row">
+                    <div class="col-md-10 pb-2">
+
+                        <div class="h5 mb-1" style="font-family: Roboto Mono; color:maroon;"> &nbsp;<i class="fa-solid fa-file-contract"></i> Delete Expert Review
+                   
+                        </div>
+                        <div class="form-check pt-2 ps-5">
+                            <input 
+                                type="checkbox" 
+                                name="verify" 
+                                class="form-check-input checkboxinput" 
+                                style="transform: scale(1.5); margin-right: 10px;" 
+                                id="id_verify" 
+                                onclick="toggleButton()"
+                            >
+                            <label class="form-check-label ps-2" for="id_verify">I ({{user.full_name}}) would like to remove my check.</label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <button 
+                        type="submit" 
+                        class="btn btn-outline-danger btn-lg bg-colorful-light px-3 py-1 fw-bold" 
+                        id="saveButton" 
+                        style="display: none; vertical-align: top;"
+                    >
+                    <i class="fa-solid fa-signature"></i> Sign and Save
+                    </button>
+                    </div>
+                </div>
+
+       
+            </form>
+        </div>
+        {% else %}
+            {% if user|in_group:"Chief Seshat External Experts" and my_inst.my_model != 'polity' %}
+
+            <div class="pt-3 mb-3" style="background: #daf1de; border: 1px solid #23534733; border-radius:10px;">
+
+
+                <form  method="post" action="{% url 'verify_expert' my_inst.my_id my_inst.my_app_name my_inst.my_model %}">
+                    {% csrf_token %}
+
+                    <div class="row">
+                        <div class="col-md-10 pb-2">
+                            <div class="h5 mb-1 ps-2" style="font-family: Roboto Mono; color:#163832;"> &nbsp;<i class="fa-solid fa-file-contract"></i>  Expert Review
+                   
+                            </div>
+                            <div class="form-check pt-2 ps-5">
+                                <input 
+                                    type="checkbox" 
+                                    name="verify" 
+                                    class="form-check-input checkboxinput" 
+                                    style="transform: scale(1.5); margin-right: 10px;" 
+                                    id="id_verify" 
+                                    onclick="toggleButton()"
+                                >
+                                <label class="form-check-label ps-2"  style=" vertical-align: center;"
+                                 for="id_verify">I ({{user.full_name}}) have checked and verified this coded record and would like to mark it as expert reviewed under my name.</label>
+                               
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <button 
+                            type="submit" 
+                            class="btn btn-outline-success btn-lg bg-colorful-light px-3 py-1 fw-bold" 
+                            id="saveButton" 
+                            style="display: none; vertical-align: center;"
+                        >
+                        <i class="fa-solid fa-signature"></i> Sign and Save
+                        </button>
+                        </div>
+                    </div>
+            
+            
+                </form>
+            </div>
+
+            {% endif %}
+        {% endif %}
+
+
+        {% endfor %}
         </div>
     
         </div>
     {% if my_app_models %}
+    {% for my_inst in my_app_models %}
+    {% if my_inst.commented_pols_link and user.is_authenticated  %}
 
-    <table class="table table-borderless align-middle bg-colorful-light" style="border-radius:5px;">
+    <div class="mainform">
 
-        <tbody>
-            {% for my_inst in my_app_models %}
-                    <tr >
-                        <td class="p-2" style="text-align: left;">
-                          {% if my_inst.my_var_name %}
-                          <span class="fs-6">Variable: </span>
-                          <span class="fw-bold fs-5">{{ my_inst.my_var_name }}</span> <br>
-                          {% endif %}
-                          {% if my_inst.my_value %}
-                          <span class="fs-6">Value: </span>
-                          <span class="fw-bold fs-5"> {{ my_inst.my_value }} </span>
-                          {% endif %}
-                            <sup class="fs-6">
-                                {% if my_inst.my_tag %}
-                                {% if my_inst.my_tag == "DSP" %}
-                                    <span style="text-align: center;"><span class="badge rounded-pill bg-danger">{{my_inst.my_tag }}</span></span>                     <br>
+        <table class="table table-borderless align-middle bg-colorful-light" style="border-radius:5px;">
     
-                                {% elif my_inst.my_tag == "SSP" %}
-                                    <span style="text-align: center;"> <span class="badge rounded-pill bg-warning text-dark">{{my_inst.my_tag }}</span></span>                     <br>
+            <tbody>
+                        <tr >
+                            <td class="p-2" style="text-align: left;">
+                              {% if my_inst.my_var_name %}
+                              <span class="fs-6">Variable: </span>
+                              <span class="fw-bold fs-5">{{ my_inst.my_var_name }}</span> <br>
+                              {% endif %}
+                              {% if my_inst.my_value %}
+                              <span class="fs-6">Coded Value: </span>
+                              <span class="fw-bold fs-5"> 
+                                {% autoescape off %}
+                                {{ my_inst.my_value }}
+                                {% endautoescape %}
+
+                            </span>                            <br>
     
-                                {% elif my_inst.my_tag == "UNK" %}
-                                    <span style="text-align: center;"><span class="badge rounded-pill bg-secondary">{{my_inst.my_tag }}</span></span>                     <br>
-    
-                                {% elif my_inst.my_tag == "IFR" %}
-                                    <span style="text-align: center;"><span class="badge rounded-pill bg-primary">{{my_inst.my_tag }}</span></span>                     <br>
-    
-                                {% else  %}
-                                    <span style="text-align: center;"><span class="badge rounded-pill bg-success">{{my_inst.my_tag }}</span></span>                     <br>
-    
+                              {% endif %}
+          
+                              <span class="fs-6">Polity: </span>
+                              <span class="fw-bold fs-5"><a href="{% url 'polity-detail-main' pk=my_inst.my_polity_id %}">{{my_inst.my_polity}}</a></span>
+                              <br>
+                              <span>
+                                {% block years_short_for_top_pol %}
+                                {% if my_inst.start_year == None %}
+                                {% elif  my_inst.start_year == my_inst.end_year %}
+                                    {% if  my_inst.start_year < 0 %}
+                                        {{ my_inst.start_year|abs }} <span class="text-secondary fw-normal bce-color fs-6">BCE</span> 
+                                    {% else %}
+                                        {{ my_inst.start_year }} <span class="text-secondary fw-normal ce-color fs-6">CE</span>
+                                    {% endif %}
+                                {% elif my_inst.end_year == None %}
+                                    {% if  my_inst.start_year < 0 %}
+                                        {{ my_inst.start_year|abs }} <span class="text-secondary fw-normal bce-color fs-6">BCE</span>
+                                    {% else %}
+                                        {{ my_inst.start_year }} <span class="text-secondary fw-normal ce-color fs-6">CE</span>
+                                    {% endif %}
+                                {% elif my_inst.end_year == None and  my_inst.start_year == None %}
+                                    <i class="fa-solid fa-minus"></i> 
+                                {% else %}
+                                    {% if  my_inst.start_year < 0 and my_inst.end_year < 0 %}
+                                        {{ my_inst.start_year|abs }} <span class="text-secondary fw-normal bce-color fs-6">BCE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.end_year|abs }} <span class="text-secondary fw-normal bce-color fs-6">BCE</span>
+                                    {% elif  my_inst.start_year < 0 and my_inst.end_year >= 0 %}
+                                        {{ my_inst.start_year|abs }} <span class="text-secondary fw-normal bce-color fs-6">BCE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.end_year }} <span class="text-secondary fw-normal ce-color fs-6">CE</span>
+                                    {% else %}
+                                        {{ my_inst.start_year }} <span class="text-secondary fw-normal ce-color fs-6">CE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.end_year }} <span class="text-secondary fw-normal ce-color fs-6">CE</span>
+                                    {% endif %}
                                 {% endif %}
+                                {% endblock years_short_for_top_pol %}
+                              </span>
+                              
+                              {% if my_inst.my_year_from == None %}
+                              {% elif my_inst.my_year_from == my_inst.my_year_to %}
+                              <span class="fs-6">Year Range: </span>
+                                  {% if my_inst.my_year_from < 0 %}
+                                  <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from|abs|intcomma }} <span class="text-secondary">BCE</span> </span>
+                                  {% else %}
+                                  <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from }} <span class="text-secondary">CE</span></span>
+                                  {% endif %}
+                              {% elif my_inst.my_year_to == None %}
+                              <span class="fs-6">Year Range: </span>
+                                  {% if my_inst.my_year_from < 0 %}
+                                  <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from|abs }} <span class="text-secondary">BCE</span></span>
+                                  {% else %}
+                                  <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from }} <span class="text-secondary">CE</span></span>
+                                  {% endif %}
+                              {% elif my_inst.my_year_to == None and my_inst.my_year_from == None %}
+                                  <span class="fw-bold fs-5" style="text-align: center;"> <i class="fa-solid fa-minus"></i> </span>
+                              {% else %}
+                              <span class="fs-6">Year Range: </span>
+                                  {% if my_inst.my_year_from < 0 and my_inst.my_year_to < 0 %}
+                                  <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from|abs }} <span class="text-secondary">BCE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.my_year_to|abs }} <span class="text-secondary">BCE</span></span>
+                                  {% elif my_inst.my_year_from < 0 and my_inst.my_year_to >= 0 %}
+                                  <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from|abs }} <span class="text-secondary">BCE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.my_year_to }} <span class="text-secondary">CE</span></span>
+                                  {% else %}
+                                  <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from }} <span class="text-secondary">CE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.my_year_to }} <span class="text-secondary">CE</span></span>
+                                  {% endif %}
+                              {% endif %}
+                              <br>
+    
+                    <!-- Tag tag (Disputed/Suspected etc.) -->
+                    {% if my_inst.my_tag %}
+    
+                    <span class="fs-6">Tags: </span>
+    
+    
+                        <a type="button" class="fs-6" data-bs-toggle="tooltip" data-bs-html="true"  title="
+                            {% if my_inst.my_tag == 'DSP' %}
+                        Disputed is coded
+                            {% elif  my_inst.my_tag == 'SSP' %}
+                        The value is suspected (Expert Check Needed).
+                            {% elif  my_inst.my_tag == 'UNK' %}
+                        Unknown.
+                            {% elif  my_inst.my_tag == 'IFR' %}
+                        The coded value is inferred.
+                            {% elif  my_inst.my_tag == 'TRS' %}
+                        The value is backed up by sufficient evidence.
+                            {% else  %}
+                            No Descriptions
+                            {% endif %}">
+                            {% if my_inst.my_tag == "DSP" %}
+                            <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#1c0b0b; color:#f39b9b;"> {{ my_inst.my_tag }}</span>
+                            {% elif  my_inst.my_tag == "SSP" %}
+                            <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#edd0e7; color:#d4507c;"> {{ my_inst.my_tag }}</span>
+                            {% elif  my_inst.my_tag == "UNK" %}
+                            <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#f9b9b9; color:#510c0c;"> {{ my_inst.my_tag }}</span>
+                            {% elif  my_inst.my_tag == "IFR" %}
+                            <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#7ac5ee; color:#4048a7;"> {{ my_inst.my_tag }}</span>
+                            {% elif  my_inst.my_tag == "UND" %}
+                            <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#c8c8c8; color:#272729;"> {{ my_inst.my_tag }}</span>
+                            {% else  %}
+                                <span class="badge" style=" font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#c7e79e; color:#2f872f;">{{ my_inst.my_tag }}</span>
                             {% endif %}
-                            </sup>
-                            <!-- Tag tag (Disputed/Suspected etc.) -->
+                            </a>
+                        {% endif %}
+    
+                            <!-- Disputred tag (Disputed/or Not etc.) -->
+                        {% if my_inst.my_is_disputed %}
+                        
+                        <a type="button" class="fs-6" data-bs-toggle="tooltip" data-bs-html="true"  title="There is disagreement among scholars.">
+                            <span class="badge"  style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#1c0b0b; color:#f39b9b;"> Disputed</span>
+                        </a>
+                        
+                        {% endif %}
+                        
+                        <!-- Disputred tag (Disputed/or Not etc.) -->
+                        {% if my_inst.my_is_uncertain %}
+                        <a type="button" class="fs-6 badge p-0 m-0" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#ffcd72; " data-bs-toggle="tooltip" data-bs-html="true"  title="Uncertainty has been coded.">
+                            <span class="badge" style="color:#1a1259;"> <i class="fa-regular fa-circle-question fa-sm"></i> Uncertain</span>
+                        </a>
+                        {% endif %}
+                        
+                        <!-- Expert Checked Tag -->
+                        {% if my_inst.my_curators_list %}
+                            <a type="button" class="fs-6" data-bs-toggle="tooltip" data-bs-html="true"  title="Checked and accepted by: {{ my_inst.my_curators_list }}">
+                                <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#c3ddf9; color:#2978ce;"><i class="fas fa-check-circle p-0 m-0" style="color:#2978ce"></i> Expert</span>
+                            </a>
+                        {% endif %}
+                            
+          
+                          </td>
+                      </tr>
+                 
+                {% if my_inst.my_instance.description %}
+                {% autoescape off %}
+                <tr>
+                    <td>
+                      <b> Public Comment (Description): </b> 
+                      <span > {{my_inst.my_description|make_references_look_nicer}}</span>
+                    </td>
+                </tr>
+                {% endautoescape %}
+    
+                {% endif %}
+        
+            </tbody>
+          </table>
+        </div>
 
-      
-                          <span class="fs-6">Polity: </span>
-                          <span class="fw-bold fs-5"><a href="{% url 'polity-detail-main' pk=my_inst.my_polity_id %}">{{my_inst.my_polity}}</a></span>
-                          <br>
-                          <span>
-                            {% block years_short_for_top_pol %}
-                            {% if my_inst.start_year == None %}
-                            {% elif  my_inst.start_year == my_inst.end_year %}
-                                {% if  my_inst.start_year < 0 %}
-                                    {{ my_inst.start_year|abs }} <span class="text-secondary fw-normal bce-color fs-6">BCE</span> 
-                                {% else %}
-                                    {{ my_inst.start_year }} <span class="text-secondary fw-normal ce-color fs-6">CE</span>
-                                {% endif %}
-                            {% elif my_inst.end_year == None %}
-                                {% if  my_inst.start_year < 0 %}
-                                    {{ my_inst.start_year|abs }} <span class="text-secondary fw-normal bce-color fs-6">BCE</span>
-                                {% else %}
-                                    {{ my_inst.start_year }} <span class="text-secondary fw-normal ce-color fs-6">CE</span>
-                                {% endif %}
-                            {% elif my_inst.end_year == None and  my_inst.start_year == None %}
-                                <i class="fa-solid fa-minus"></i> 
+    {% else %}
+
+
+    <div style=" border-top-left-radius: 5px;  border-top-right-radius: 5px; overflow: hidden;">
+        <table class="table table-borderless align-middle">
+            <thead>        
+              <tr class="h6 text-secondary" style="border-bottom: 2px solid rgba(120, 40, 35, 0.311); ">
+                <th style="text-align: left;" class="h6" scope="col">Variable</th>
+                <th style="text-align: left;" class="h6" scope="col">Polity</th>
+                <th style="text-align: left;" class="h6" scope="col">Coded Value</th>
+                <th style="text-align: center;" class="h6" scope="col">Year(s)</th>
+                <th class="h6" scope="col" style="text-align: left">Tag(s)</th>
+                {% if 'core.add_capital' in user.get_all_permissions  %}
+                <th class="h6" scope="col" style="text-align: center">Update</th>
+
+                {% endif %}   
+              </tr>
+            </thead>
+            <tbody>
+                  <tr class="h6">
+                      <td  class="fw-bold"  style="text-align: left;">{{ my_inst.my_var_name }}</td>
+
+    
+                      <td style="text-align: left;">
+                        <span class="fw-bold"><a href="{% url 'polity-detail-main' pk=my_inst.my_polity_id %}" class="text-teal" >{{my_inst.my_polity}}</a></span>
+                        
+                        </td>
+                        <td  class="fw-bold bg-colorful-light ps-2"   style="text-align: left;">
+                        
+                            {% autoescape off %}
+                            {{ my_inst.my_value }}
+                            {% endautoescape %}
+                            </td>
+                        {% if my_inst.my_year_from == None %}
+                            <td style="text-align: center;"> - </td>
+                        {% elif my_inst.my_year_from == my_inst.my_year_to %}
+                            {% if my_inst.my_year_from < 0 %}
+                            <td style="text-align: center;">{{ my_inst.my_year_from|abs|intcomma }} <span class="text-secondary">BCE</span> </td>
                             {% else %}
-                                {% if  my_inst.start_year < 0 and my_inst.end_year < 0 %}
-                                    {{ my_inst.start_year|abs }} <span class="text-secondary fw-normal bce-color fs-6">BCE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.end_year|abs }} <span class="text-secondary fw-normal bce-color fs-6">BCE</span>
-                                {% elif  my_inst.start_year < 0 and my_inst.end_year >= 0 %}
-                                    {{ my_inst.start_year|abs }} <span class="text-secondary fw-normal bce-color fs-6">BCE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.end_year }} <span class="text-secondary fw-normal ce-color fs-6">CE</span>
-                                {% else %}
-                                    {{ my_inst.start_year }} <span class="text-secondary fw-normal ce-color fs-6">CE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.end_year }} <span class="text-secondary fw-normal ce-color fs-6">CE</span>
-                                {% endif %}
+                            <td style="text-align: center;">{{ my_inst.my_year_from }} <span class="text-secondary">CE</span></td>
                             {% endif %}
-                            {% endblock years_short_for_top_pol %}
-                          </span>
+                        {% elif my_inst.my_year_to == None %}
+                            {% if my_inst.my_year_from < 0 %}
+                            <td style="text-align: center;">{{ my_inst.my_year_from|abs }} <span class="text-secondary">BCE</span></td>
+                            {% else %}
+                            <td style="text-align: center;">{{ my_inst.my_year_from }} <span class="text-secondary">CE</span></td>
+                            {% endif %}
+                        {% elif my_inst.my_year_to == None and my_inst.my_year_from == None %}
+                            <td style="text-align: center;"> <i class="fa-solid fa-minus"></i> </td>
+                        {% else %}
+                            {% if my_inst.my_year_from < 0 and my_inst.my_year_to < 0 %}
+                            <td style="text-align: center;">{{ my_inst.my_year_from|abs }} <span class="text-secondary">BCE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.my_year_to|abs }} <span class="text-secondary">BCE</span></td>
+                            {% elif my_inst.my_year_from < 0 and my_inst.my_year_to >= 0 %}
+                            <td style="text-align: center;">{{ my_inst.my_year_from|abs }} <span class="text-secondary">BCE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.my_year_to }} <span class="text-secondary">CE</span></td>
+                            {% else %}
+                            <td style="text-align: center;">{{ my_inst.my_year_from }} <span class="text-secondary">CE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.my_year_to }} <span class="text-secondary">CE</span></td>
+                            {% endif %}
+                        {% endif %}
+                                          
+                      <!-- Tag tag (Disputed/Suspected etc.) -->
+                      <td>
+    
+                        <a type="button" class="fs-6" data-bs-toggle="tooltip" data-bs-html="true"  title="
+                            {% if my_inst.tag == 'DSP' %}
+                        Disputed is coded
+                            {% elif  my_inst.tag == 'SSP' %}
+                        The value is suspected (Expert Check Needed).
+                            {% elif  my_inst.tag == 'UNK' %}
+                        Unknown.
+                            {% elif  my_inst.tag == 'IFR' %}
+                        The coded value is inferred.
+                            {% elif  my_inst.tag == 'TRS' %}
+                        The value is backed up by sufficient evidence.
+                            {% else  %}
+                            No Descriptions
+                            {% endif %}">
+                            {% if my_inst.tag == "DSP" %}
+                            <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#1c0b0b; color:#f39b9b;"> {{ my_inst.my_tag }}</span>
+                            {% elif  my_inst.tag == "SSP" %}
+                            <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#edd0e7; color:#d4507c;"> {{ my_inst.my_tag }}</span>
+                            {% elif  my_inst.tag == "UNK" %}
+                            <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#f9b9b9; color:#510c0c;"> {{ my_inst.my_tag }}</span>
+                            {% elif  my_inst.tag == "IFR" %}
+                            <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#7ac5ee; color:#4048a7;"> {{ my_inst.my_tag }}</span>
+                            {% elif  my_inst.tag == "UND" %}
+                            <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#c8c8c8; color:#272729;"> {{ my_inst.my_tag }}</span>
+                            {% else  %}
+                                <span class="badge" style=" font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#c7e79e; color:#2f872f;">{{ my_inst.my_tag }}</span>
+                            {% endif %}
+                            </a>
+                        
+                            <!-- Disputred tag (Disputed/or Not etc.) -->
+                        {% if my_inst.my_is_disputed %}
+                        
+                        <a type="button" class="fs-6" data-bs-toggle="tooltip" data-bs-html="true"  title="There is disagreement among scholars.">
+                            <span class="badge"  style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#1c0b0b; color:#f39b9b;"> Disputed</span>
+                        </a>
+                        
+                        {% endif %}
+                        
+                        <!-- Disputred tag (Disputed/or Not etc.) -->
+                        {% if my_inst.my_is_uncertain %}
+                        <a type="button" class="fs-6 badge p-0 m-0" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#ffcd72; " data-bs-toggle="tooltip" data-bs-html="true"  title="Uncertainty has been coded.">
+                            <span class="badge" style="color:#1a1259;"> <i class="fa-regular fa-circle-question fa-sm"></i> Uncertain</span>
+                        </a>
+                        {% endif %}
+                        
+                        <!-- Expert Checked Tag -->
+                        {% if my_inst.my_curators_list %}
+                            <a type="button" class="fs-6" data-bs-toggle="tooltip" data-bs-html="true"  title="Checked and accepted by a Seshat Expert: {{ my_inst.my_curators_list }}">
+                                <span class="badge" style="font-family: 'Roboto Mono', monospace; font-optical-sizing: auto; font-weight: 700; background:#c3ddf9; color:#2978ce;"><i class="fas fa-check-circle p-0 m-0" style="color:#2978ce"></i> Expert</span>
+                            </a>
+                        {% endif %}
+                            
+                        </td>
+                        {% if 'core.add_capital' in user.get_all_permissions  %}
+        
+                        <td style="text-align: center;">
+                            {% if my_inst.my_var_name_underlined %}
+    
+                                {% if my_inst.my_description %}
+                                    {% with my_inst.my_var_name_underlined|add:"-update" as meat %}
+                                    <div class="py-1">
+                                    <a href="{% url meat my_inst.my_id %}"><button class="btn btn-warning btn-sm btn-block"><i class="fa-solid fa-pen-to-square"></i></button></a>
+                                    </div>
+                                    {% endwith %}
+    
+                                {% else %}
+                                {% with my_inst.my_var_name_underlined|add:"-updatenew" as meat %}
+                                <div class="py-1">
+                                <a href="{% url meat my_inst.my_id %}"><button class="btn btn-warning btn-sm btn-block"><i class="fa-solid fa-pen-to-square"></i></button></a>
+                                </div>
+                                {% endwith %}
+                                {% endif %}
+                            {% else %}
+                                -  
+                            {% endif %}
+    
+                          </td>
+                          {% endif %}   
+
+                          </tr>
+    
                           
-                          {% if my_inst.my_year_from == None %}
-                          {% elif my_inst.my_year_from == my_inst.my_year_to %}
-                          <span class="fs-6">Year Range: </span>
-                              {% if my_inst.my_year_from < 0 %}
-                              <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from|abs|intcomma }} <span class="text-secondary">BCE</span> </span>
-                              {% else %}
-                              <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from }} <span class="text-secondary">CE</span></span>
-                              {% endif %}
-                          {% elif my_inst.my_year_to == None %}
-                          <span class="fs-6">Year Range: </span>
-                              {% if my_inst.my_year_from < 0 %}
-                              <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from|abs }} <span class="text-secondary">BCE</span></span>
-                              {% else %}
-                              <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from }} <span class="text-secondary">CE</span></span>
-                              {% endif %}
-                          {% elif my_inst.my_year_to == None and my_inst.my_year_from == None %}
-                              <span class="fw-bold fs-5" style="text-align: center;"> <i class="fa-solid fa-minus"></i> </span>
-                          {% else %}
-                          <span class="fs-6">Year Range: </span>
-                              {% if my_inst.my_year_from < 0 and my_inst.my_year_to < 0 %}
-                              <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from|abs }} <span class="text-secondary">BCE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.my_year_to|abs }} <span class="text-secondary">BCE</span></span>
-                              {% elif my_inst.my_year_from < 0 and my_inst.my_year_to >= 0 %}
-                              <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from|abs }} <span class="text-secondary">BCE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.my_year_to }} <span class="text-secondary">CE</span></span>
-                              {% else %}
-                              <span class="fw-bold fs-5" style="text-align: center;">{{ my_inst.my_year_from }} <span class="text-secondary">CE</span> <i class="fas fa-long-arrow-alt-right"></i> {{ my_inst.my_year_to }} <span class="text-secondary">CE</span></span>
-                              {% endif %}
-                          {% endif %}
+    
+            </tbody>
+          </table>
+        </div>
+
+
+{% autoescape off %}
+
+{% if my_inst.my_instance.comment and my_inst.my_instance.comment.id > 1 %}
+<b>Seshat-approved Description: </b>
+    
+    <span style="line-height:1.0rem;">
+        {{ my_inst.my_instance.comment }}
+    </span>
+    {% if user|in_group:"Chief Seshat Researchers" %}
+        <a class="p-0 m-0 float-end" 
+        style=" overflow: hidden;" 
+        href="{% url 'seshatcomment-update' my_inst.my_instance.comment.id %}">
+            <span class="badge text-dark fs-6 " style="vertical-align:bottom; white-space: nowrap; z-index:998; background-color:#0887064c" data-bs-toggle="tooltip" title="Edit Description" >
+                <i class="fa-solid fa-pen-to-square"></i>
+            </span>
+        </a>
+    {% endif %}
+{% endif %}
+{% if my_inst.my_instance.comment and my_inst.my_instance.comment.id > 1  %}
+    {% if my_inst.my_instance.description or my_inst.my_instance.llm_description %}
+    <hr>
+    {% endif %}
+{% endif %}
+
+
+{% if my_inst.my_instance.description and my_inst.my_instance.llm_description %}
+<div class="row">
+    <div class="col-md-12" >
+    <span style="line-height:1.0rem;">
+        {{ my_inst.my_instance.description|make_references_look_nicer }}
+
+    </span>
+    <br>
+    <span style="line-height:1.0rem;">
+        {{ my_inst.my_instance.llm_description }}
+    </span>
+</div>
+</div>
+
+{% elif my_inst.my_instance.description  %}
+
+<div class="row">
+    <div class="col-md-12" >
+        <b>Seshat-approved Description: </b>
+
+    <span style="line-height:1.0rem;">
+        {{ my_inst.my_instance.description|make_references_look_nicer }}
+    </span>
+
+</div>
+</div>
+{% elif my_inst.my_instance.llm_description  %}
+
+<div class="row">
+    <div class="col-md-7" >
+        <span style="line-height:1.0rem;">
+            <b>LLM Description: </b>
+
+            {{ my_inst.my_instance.llm_description }}
+
+        </span>
+        <br>
+        <small class="text-secondary pt-2" style="line-height:1.0rem;">
+            {{ my_inst.my_instance.get_instability_refs }}
+        </small>
+    </div>
+    <div class="col-md-5">
+        <b>Rationale:</b>
+        <small style="line-height:1.0rem;">
+            {{ my_inst.my_instance.sorokin_rationale }}
+        </small> 
+    </div>
+    <div class="d-flex justify-content-center pt-2">
+        <button class="btn btn-sm btn-outline-primary mb-1 toggle-cot-btn"
+                type="button" 
+                data-bs-toggle="collapse" 
+                data-bs-target="#cotCollapse{{ my_inst.my_instance.id }}" 
+                aria-expanded="false" 
+                aria-controls="cotCollapse{{ my_inst.my_instance.id }}">
+          Show Chain of Thought
+        </button>
+      </div>
       
-                      </td>
-                  </tr>
-             
-            {% if my_inst.my_description %}
-            {% autoescape off %}
-            <tr>
-                <td>
-                  <b> Public Comment (Description): </b> 
-                  <span > {{my_inst.my_description|make_references_look_nicer}}</span>
-                </td>
-            </tr>
-            {% endautoescape %}
+<div class="collapse mt-2" id="cotCollapse{{ my_inst.my_instance.id }}">
+    <div class="row">
+        <div class="col-md-7 pt-2" style="height: 150px; overflow:auto; line-height:1.0rem;" readonly>
+            <small>
+                <b>General Chain of Thought: </b>
+                {{ my_inst.my_instance.general_cot }}
+            </small>
+        </div>
+        <div class="col-md-5 pt-2" style="height: 150px; overflow:auto; line-height:1.0rem;" readonly>
+            <small>
+                <b>Classification Chain of Thought: </b>
+                {{ my_inst.my_instance.classification_cot }}
+            </small>
+        </div>
+    </div>
+</div>
+</div>
 
-            {% endif %}
+    
+{% else %}
+{% endif %}
 
-            {% endfor %}
+{% endautoescape %}
 
-        </tbody>
-      </table>
+        {% endif %}
+
+        {% endfor %}
+
+    
+    
+    
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
       {% endif %}
+      <h6 class="roboto-regular pt-5">
+        {% if object.inner_private_comments_related.all %}
+        
+        {% else %}
+        No Private Comments yet. Add the first one here:
+        {% endif %}
 
-    <form action="" method="post">
-            {% csrf_token %}
-            <legend>
-                <div class="row d-flex align-items-center">
-                    {% if messages %}
-                    <ul class="messages mt-3">
-                        {% for message in messages %}
-                        <div class="container-fluid p-0">
-                            <div class="alert {{ message.tags }} alert-dismissible" role="alert" >
-                                <i class="fa-solid fa-circle-info"></i> Thank you <b>{{ user }}</b>. {{ message }}
-                            </div>
-                          </div>
-                        {% endfor %}
-                    </ul>
-                    {% endif %}
-                </div>
-            </legend>
-        <table id="table_id" class="table align-middle"> 
-            <thead>
-                <tr class="text-dark bg-colorful border border-1" >
-                    <div class="row">
-                        <th class="col-md-8" scope="col" style="text-align: left">Seshat Expert / Private Comment 
-                            <span class="text-secondary">(Only visisble to Selected Seshat Experts/RAs)</span>
-                        </th>
-                          <th class="col-md-2" scope="col" style="text-align: left"> Target Experts</th>
-                          <th class="col-md-2" scope="col" style="text-align: right"> Last Modified</th>
+    </h6>
+      <div class="privatecommentform">
+        <div class="d-flex align-items-center">
+            {% if messages %}
+            <ul class="messages mt-3">
+                {% for message in messages %}
+                <div class="container-fluid p-0">
+                    <div class="alert {{ message.tags }} alert-dismissible" role="alert" >
+                        <i class="fa-solid fa-circle-info"></i> Thank you <b>{{ user }}</b>. {{ message }}
                     </div>
+                  </div>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+    <form action="{% url 'xxyyzz' com_id=object.id %}" method="post">
+            {% csrf_token %}
+
+            {% if object.inner_private_comments_related.all %}
+
+        <table id="table_id" class="table table-borderless table-hover align-middle pt-0 mt-0"> 
+            <thead style="border-bottom: 3px solid #782823; background: #78282311">
+                <tr class="text-dark" >
+                        <th class="col-md-9" scope="col" style="text-align: left;"><small>   Private Comments 
+                            <span class="text-secondary">(Only visible to Selected Seshat Experts/RAs) </small></span>
+                        </th>
+                          <th class="col-md-2" scope="col" style="text-align: right"> <small>Target Experts or Researchers</small> </th>
+                          <th class="col-md-1" scope="col" style="text-align: right">  
+                            <small>                 
+                                <input type="submit" class="btn border border-dark fw-normal pt-0 pb-0 px-1" 
+                                style="background:#90e6fc; color: #1c2e4a;" 
+                                value="Set Done" 
+                                title="First tick the comments and then click here to mark them as completed.">
+                            </small>  
+                        </th>
                 </tr>
               </thead>
-              <tbody class="py-1">
+              <tbody class="py-1 ">
                 {% autoescape off %}
 
                 {% if object.inner_private_comments_related.all %}
                 {% for subcom in object.inner_private_comments_related.all %}
 
-                    <tr class="py-1" >
+                    <tr class="py-1 {% if subcom.is_done %}bg-light text-secondary{% endif %}">
                         <div class="row">
 
-                        <td class="col-md-8 text-dark py-1" style="text-align: left;">
-                            <span class="badge text-dark fs-6 border border-dark" style="background: {{subcom.private_comment_owner.id|give_me_a_color}};">{{subcom.private_comment_owner}}</span>
-                                {{ subcom.private_comment_part_text }}                                 
-                                <a href="{% url 'seshatprivatecommentpart-update' pk=subcom.pk  private_com_id=subcom.private_comment_id %}"><i class="fa-regular fa-sm fa-pen-to-square text-danger"></i></a>
-                        </td>
-                        <td class="col-md-2" style="text-align: left">
-                            {% for an_expert in  subcom.private_comment_reader.all %}
-                            <span class="badge text-dark" style="background: {{an_expert.id|give_me_a_color}};">{{an_expert}}</span>
-                            {% endfor %}
-                        </td>
-                        <td class="col-md-2" style="text-align: right">
-                            {% if subcom.last_modified_date %}
-                                {{ subcom.last_modified_date|naturaltime }}
+                        <td class="col-md-9 ps-2 {% if subcom.is_done %} text-secondary {% else %} text-dark {% endif %}  py-1" style="text-align: left;">
+                            <span class="{% if subcom.is_done %} bg-light fw-light {% else %} fs-6 fw-bold {% endif %}" style="{% if subcom.is_done %}background: lightgray {% else %} border-bottom: 4px solid {{subcom.private_comment_owner.id|give_me_a_color}}; color: {{subcom.private_comment_owner.id|give_me_a_color}};  {% endif %};">{{subcom.private_comment_owner}}</span> 
+                            {% if subcom.created_date %}
+                              <small class="text-secondary extra-small">&nbsp; {{ subcom.created_date|naturaltime }}</small> 
                             {% else %}
                             <i class="fa-solid fa-minus text-danger"></i>
                             {% endif %}
+                            <br>
+                              <div class="comment-box" style="
+                              {% if subcom.is_done %} font-size:12px; {% else %} border-color: {{subcom.private_comment_owner.id|give_me_a_color}}22; background: {{subcom.private_comment_owner.id|give_me_a_color}}11; {% endif %} 
+                              
+                              ">
+                                {{ subcom.private_comment_part_text }}  
+                              </div>    
                         </td>
+                        <td class="col-md-2" style="text-align: right">
+                            {% for an_expert in  subcom.private_comment_reader.all %}
+                            <span class="badge text-dark p-1" style="{% if subcom.is_done %}background: lightgray{% else %}
+                        border: 1px solid {{an_expert.id|give_me_a_color}}; border-left: 5px solid {{an_expert.id|give_me_a_color}}
+                        {% endif %};  border-radius:5px;">{{an_expert}}</span>
+                            {% endfor %}
+                        </td>
+
+                        <td class="col-md-1 pe-3" style="text-align: right">
+                            <!-- Checkbox input -->
+                            <input type="checkbox" name="selected_items" value="{{ subcom.pk }}" {% if subcom.is_done %}checked disabled {% endif %}>
+                        </td>
+
                         </div>
                     </tr>
+
                 {% endfor %}
                 {% else %}
                 <tr>
@@ -238,30 +809,50 @@
                     <td class="col-md-2" style="text-align: left">
                         -
                     </td>
-                    <td class="col-md-2" style="text-align: right">
+                    <td class="col-md-2" style="text-align: left">
                     -
                     </td>
+                    <td class="col-md-2" style="text-align: center">
+                        -
+                        </td>
 
                 </tr>
                 {% endif %}
 
                 {% endautoescape %}
+
             </tbody>
           </table>
+          {% endif %}
+
+         
         </form>
-        {% if user.is_authenticated and 'core.add_capital' in user.get_all_permissions and 'core.add_seshatprivatecommentpart' in user.get_all_permissions %}
+
+
+        
+      </div>
+      <div>
+        {% if user.is_authenticated and 'core.add_seshatprivatecommentpart' in user.get_all_permissions %}
         <form method="post" action="{% url 'seshatprivatecommentpart-create2' private_com_id=object.id %}">
             {% csrf_token %}
             <div class="row mt-3">
-
-              <div class="col-md-9 my-1">
-                <span class="fw-bold">Your Private Comment:</span>  
-
+  
+              <div class="col-md-9 my-1 ps-3">
+  
+               
+                <span class="fw-bold {% if subcom.is_done %} {% else %} fs-6 {% endif %}" style="{% if subcom.is_done %}background: lightgray {% else %} border-bottom: 4px solid {{user|get_seshat_expert|give_me_a_color}}; color: {{user|get_seshat_expert|give_me_a_color}};  {% endif %};">
+                    {% if user.full_name %}
+                    {{user.full_name}}
+                    {% else %}
+                    {{user}}
+                    {% endif %}
+                    :</span>  
+  
                 {{ another_form.private_comment_part_text }}
         
               </div>
               <div class="col-md-3 my-1">
-                <span class="fw-bold">Experts to be informed:</span>  
+                <span class="fw-bold">Researchers or Experts to be informed:</span>  
                 {{ another_form.private_comment_reader }}
                     <input type="submit" class="btn mt-5 border border-dark bg-colorful fw-bold px-4"  value="Insert the New Private Comment">
                 </div>
@@ -269,6 +860,8 @@
           </div>
           </form>
           {% endif %}
+      </div>
+
 
 </div>
 {% endif %}
@@ -293,6 +886,12 @@
         $(ctl).prop("class", "btn btn-success px-4 disabled");
         $(ctl).text(msg);
         return true;
+    }
+
+    function toggleButton() {
+        const checkbox = document.getElementById('id_verify');
+        const button = document.getElementById('saveButton');
+        button.style.display = checkbox.checked ? 'inline-block' : 'none';
     }
 </script>
 

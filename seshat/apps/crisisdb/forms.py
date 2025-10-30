@@ -1,4 +1,4 @@
-from .models import Us_location, Us_violence_subtype, Us_violence_data_source, Us_violence, Power_transition, Crisis_consequence, Human_sacrifice, External_conflict, Internal_conflict, External_conflict_side, Agricultural_population, Arable_land, Arable_land_per_farmer, Gross_grain_shared_per_agricultural_population, Net_grain_shared_per_agricultural_population, Surplus, Military_expense, Silver_inflow, Silver_stock, Total_population, Gdp_per_capita, Drought_event, Locust_event, Socioeconomic_turmoil_event, Crop_failure_event, Famine_event, Disease_outbreak
+from .models import Us_location, Us_violence_subtype, Us_violence_data_source, Us_violence, Power_transition, Crisis_consequence, Human_sacrifice, External_conflict, Internal_conflict, External_conflict_side, Agricultural_population, Arable_land, Arable_land_per_farmer, Gross_grain_shared_per_agricultural_population, Net_grain_shared_per_agricultural_population, Surplus, Military_expense, Silver_inflow, Silver_stock, Total_population, Gdp_per_capita, Drought_event, Locust_event, Socioeconomic_turmoil_event, Crop_failure_event, Famine_event, Disease_outbreak, Instability_event, Check_choice, Instability_type
 import datetime
 
 from django import forms
@@ -12,34 +12,13 @@ from django.contrib.admin.widgets import FilteredSelectMultiple
 
 from django.template.defaulttags import register
 
-commonlabels = {
-    'year_from': 'Start Year',
-    'year_to': 'End Year',
-    'tag': 'Confidence Level',
-    "is_disputed" : "&nbsp; <b> There is a Dispute? </b>",
-    "is_uncertain" : "&nbsp; <b> There is Uncertainty? </b>",
-    "expert_reviewed" : "&nbsp; Expert Checked?",
-    "drb_reviewed" : "&nbsp; Data Review Board Reviewed?",
-    'citations': 'Add one or more Citations',
-    'finalized': 'This piece of data is verified.',
-}
+from seshat.apps.general.forms import commonlabels, commonfields, commonwidgets, ExpertReviewedForm
+from seshat.apps.accounts.models import Seshat_Expert
+from seshat.apps.core.forms import ReferenceWithPageForm, BaseReferenceFormSet
 
-commonfields = ['polity', 'year_from', 'year_to',
-                'description', 'tag', 'is_disputed', 'is_uncertain','expert_reviewed', 'drb_reviewed', 'finalized', 'citations']
 
-commonwidgets = {
-    'polity': forms.Select(attrs={'class': 'form-control  mb-1 js-example-basic-single', 'id': 'id_polity', 'name': 'polity'}),
-    'year_from': forms.NumberInput(attrs={'class': 'form-control  mb-1',}),
-    'year_to': forms.NumberInput(attrs={'class': 'form-control  mb-1', }),
-    'description': Textarea(attrs={'class': 'form-control  mb-1', 'style': 'height: 220px', 'placeholder':'Add a Note (optional)'}),
-    'citations': forms.SelectMultiple(attrs={'class': 'form-control mb-1 js-states js-example-basic-multiple', 'text':'citations[]' , 'style': 'height: 340px', 'multiple': 'multiple', }),
-    'tag': forms.RadioSelect(),
-    "is_disputed" : forms.CheckboxInput(attrs={'class': 'mb-1', }),
-    "is_uncertain" : forms.CheckboxInput(attrs={'class': 'mb-1', }),
-    "expert_reviewed" : forms.CheckboxInput(attrs={'class': 'mb-1', }),
-    "drb_reviewed" : forms.CheckboxInput(attrs={'class': 'mb-1', }),
-    'finalized': forms.CheckboxInput(attrs={'class': 'mb-1', 'checked': True, }),
-}
+#################
+
 
 ############## American Violence
 
@@ -201,7 +180,7 @@ class Crisis_consequenceForm(forms.ModelForm):
 ###########################
 ####################################
 
-class Power_transitionForm(forms.ModelForm):
+class Power_transitionForm(ExpertReviewedForm):
     """
     Form for creating and updating a power transition.
     """
@@ -228,25 +207,25 @@ class Power_transitionForm(forms.ModelForm):
 
 
         labels = commonlabels.copy()
-        labels['polity'] = "<span class='h6 text-teal'> Polity: </span>"
-        labels['name'] = "<span class='h6 text-teal'> Conflict Name: </span>"
-        labels['predecessor'] = "<span class='h6 text-teal'> Predecessor: </span>"
-        labels['successor'] = "<span class='h6 text-teal'> Successor: </span>"
-        labels['reign_number_predecessor'] = "<span class='h6 text-teal'> Reign Number (predecessor): </span>"
-        labels['culture_group'] = "<span class='h6 text-teal'> Culture Group: </span>"
+        labels['polity'] = "<span class='fs-6'> Polity: </span>"
+        labels['name'] = "<span class='fs-6'> Conflict Name: </span>"
+        labels['predecessor'] = "<span class='fs-6'> Predecessor: </span>"
+        labels['successor'] = "<span class='fs-6'> Successor: </span>"
+        labels['reign_number_predecessor'] = "<span class='fs-6'> Reign Number (predecessor): </span>"
+        labels['culture_group'] = "<span class='fs-6'> Culture Group: </span>"
 
-        labels['year_from'] = "<span class='h6 text-teal'> Start Year (of Predecessor): </span>"
-        labels['year_to'] = "<span class='h6 text-teal'> End Year (Transition): </span>"
-        labels["contested"] = "<span class='h6 text-teal'> Contested: </span>"
-        labels["overturn"] = "<span class='h6 text-teal'> Overturn: </span>"
-        labels["predecessor_assassination"] = "<span class='h6 text-teal'> Predecessor_Assassination: </span>"
-        labels["intra_elite"] = "<span class='h6 text-teal'> Intra_Elite: </span>"
-        labels["military_revolt"] = "<span class='h6 text-teal'> Military_Revolt: </span>"
-        labels["popular_uprising"] = "<span class='h6 text-teal'> Popular_Uprising: </span>"
-        labels["separatist_rebellion"] = "<span class='h6 text-teal'> Separatist_Rebellion: </span>"
-        labels["external_invasion"] = "<span class='h6 text-teal'> External_Invasion: </span>"
-        labels["external_interference"] = "<span class='h6 text-teal'> External_Interference: </span>"
-        labels["description"] = "<span class='h6 text-teal'> Note: </span>"
+        labels['year_from'] = "<span class='fs-6'> Start Year (of Predecessor): </span>"
+        labels['year_to'] = "<span class='fs-6'> Transition Year: </span>"
+        labels["contested"] = "<span class='fs-6'> Contested: </span>"
+        labels["overturn"] = "<span class='fs-6'> Overturn: </span>"
+        labels["predecessor_assassination"] = "<span class='fs-6'> Predecessor Assassination: </span>"
+        labels["intra_elite"] = "<span class='fs-6'> Intra Elite: </span>"
+        labels["military_revolt"] = "<span class='fs-6'> Military Revolt: </span>"
+        labels["popular_uprising"] = "<span class='fs-6'> Popular Uprising: </span>"
+        labels["separatist_rebellion"] = "<span class='fs-6'> Separatist Rebellion: </span>"
+        labels["external_invasion"] = "<span class='fs-6'> External Invasion: </span>"
+        labels["external_interference"] = "<span class='fs-6'> External Interference: </span>"
+        labels["description"] = "<span class='fs-6'> Description: </span>"
         #labels["expert_reviewed"] = "&nbsp; Expert Checked?"
         #labels["drb_reviewed"] = "&nbsp; Data Review Board Reviewed?"
 
@@ -270,7 +249,125 @@ class Power_transitionForm(forms.ModelForm):
 
 
 
-class Human_sacrificeForm(forms.ModelForm):
+
+class CheckChoiceForm(forms.ModelForm):
+    class Meta:
+        model = Check_choice
+        fields = ['name', 'check_description', 'color']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control'}),
+            'check_description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'color': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+
+# class DisabledByNameCheckboxSelectMultiple(forms.CheckboxSelectMultiple):
+#     def __init__(self, *args, disabled_names=None, **kwargs):
+#         self.disabled_names = [name.lower() for name in (disabled_names or [])]
+#         super().__init__(*args, **kwargs)
+
+#     def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+#         option = super().create_option(name, value, label, selected, index, subindex=subindex, attrs=attrs)
+#         if str(label).lower() in self.disabled_names:
+#             option['attrs']['disabled'] = 'disabled'
+#             option['attrs']['class'] += ' text-muted'
+#             option['selected'] = False  # <- always uncheck
+#         return option
+    
+# DISABLED_INST_TYPE_NAMES = ["Military campaign", "Military Mutiny"]  # example names to disable
+
+
+class Instability_eventForm(ExpertReviewedForm):
+
+    #formset = CommentPartFormSet(prefix='commentpart')  # Include formset
+    #formset.management_form  # Ensure the management form is included
+    inst_type = forms.ModelMultipleChoiceField(
+        queryset=Instability_type.objects.all(),
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input text-danger'}),
+        label='Event Type(s):',
+        required=False  # Since it's blank=True in the model
+    )
+    ra_check = forms.ModelMultipleChoiceField(
+        queryset=Check_choice.objects.all(),
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input text-danger'}),
+        required=False  # Since it's blank=True in the model
+    )
+
+
+
+    class Meta:
+
+        model = Instability_event
+        fields = commonfields.copy()
+        fields.append('inst_intensity')
+        fields.append('inst_extent') 
+        fields.append('name')
+        #fields.append('llm_inst_intensity')
+        #fields.append('llm_inst_extent') 
+        #fields.append('llm_name')
+        fields.append('llm_description')
+        fields.append('general_cot')
+        fields.append('classification_cot') 
+        fields.append('sorokin_rationale')
+        fields.append('real_event_check')
+        #fields.append('llm_real_event_check')
+        fields.append('inst_type')
+        fields.append('ra_check')
+
+
+        
+
+        labels = commonlabels.copy()
+        labels['llm_description'] = "<span class='fs-6'> LLM Description: </span>"
+        labels['name'] = "<span class='fs-6'> Event Name: </span>"
+        labels['inst_extent'] = "<span class='fs-6'> Extent: </span>"
+        labels['inst_intensity'] = "<span class='fs-6'> Intensity: </span>"
+        labels['general_cot'] = "<span class='fs-6'> General Chain of Thought: </span>"
+        labels['classification_cot'] = "<span class='fs-6'> Classification Chain of Thought </span>"
+        labels['sorokin_rationale'] = "<span class='fs-6'> Sorokin Rationale </span>"
+        labels['real_event_check'] = "<span class='fs-6'> Data Point </span>"
+        labels['ra_check'] = "<span class='fs-6'> RA Check: </span>"
+        labels['inst_type'] = "<span class='fs-6'>Event Type</span>"
+
+
+        widgets = dict(commonwidgets)
+        widgets['inst_extent'] = forms.Select(attrs={'class': 'form-control  mb-1', })
+        widgets['inst_intensity'] = forms.Select(attrs={'class': 'form-control  mb-1', })
+        widgets['llm_description'] = forms.Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 140px'})
+        widgets['name'] = forms.TextInput(attrs={'class': 'form-control  mb-1', })
+        widgets['general_cot'] = forms.Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 150px', 'readonly': "True"})
+        widgets['classification_cot'] = forms.Textarea(attrs={'class': 'form-control  mb-3', 'style': 'height: 150px', 'readonly': "True"})
+        widgets['sorokin_rationale'] = forms.Textarea(attrs={'class': 'form-control  mb-3',  'style': 'height: 100px'})
+        widgets['real_event_check'] = forms.Select(attrs={'class': 'form-control  mb-1', })
+ 
+        widgets['inst_type'] = forms.CheckboxSelectMultiple(attrs={'class': 'form-control mb-3 js-states js-example-basic-multiple-inst-type', 'text':'inst_types[]' , 'style': 'height: 340px', 'multiple': 'multiple'})
+        widgets['ra_check'] = forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input'})  
+        #widgets['inst_llm_ref'] = forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input'})   
+
+    # def save(self, commit=True):
+    #     """Override save() to remove unchecked items from inst_type."""
+    #     instance = super().save(commit=False)  # Get the model instance without saving yet
+
+    #     # Get the new selection from the form
+    #     new_inst_types = self.cleaned_data.get('inst_type', [])
+    #     print(new_inst_types)
+    #     #new_ra_checks = self.cleaned_data.get('ra_check', [])
+    #     #print(new_ra_checks)
+
+    #     if instance.pk:  # Ensure the instance already exists in the DB
+    #         # Remove all previously selected inst_type values that are no longer checked
+    #         instance.inst_type.set(new_inst_types)
+    #         #instance.ra_check.set(new_ra_checks)
+
+
+    #     if commit:
+    #         instance.save()
+    #         self.save_m2m()  # Save many-to-many relations
+
+    #     return instance
+
+
+class Human_sacrificeForm(ExpertReviewedForm):
     """
     Form for creating and updating a human sacrifice.
     """

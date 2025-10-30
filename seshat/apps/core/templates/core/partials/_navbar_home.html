@@ -1,0 +1,351 @@
+{% load static %}
+{% load custom_filters %}
+
+<style>
+    .search-container {
+        position: relative;
+
+    }
+    
+    #search-input {
+        width: 200px; /* Adjust width as needed */
+        padding: 8px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+    }
+    
+    #search-results {
+        position: fixed;
+        top: 100%;
+        left: 0;
+        z-index: 1000; /* Ensure the search results appear on top */
+        background-color: #fefae6;
+        border-top: none;
+        border-radius: 0 0 4px 4px; /* Rounded corners for bottom */
+        box-shadow: 0 2px 4px teal;
+        max-height: 300px; /* Adjust maximum height as needed */
+        overflow-y: auto; /* Enable scroll if needed */
+    }
+    
+    /* Style each search result item */
+    #search-results .search-item {
+        padding: 8px;
+        cursor: pointer;
+    }
+    
+    /* Highlight on hover */
+    #search-results .search-item:hover {
+        background-color: #782823;
+    }
+
+    #search-results .search-item.selected {
+        background-color: #782823; /* Example backgroun 782823 d color */
+        color: orange; /* Selected color */
+        text-decoration: none; /* Remove underline */
+    }
+
+    
+    
+</style>
+<nav class="navbar navbar-expand-lg navbar-dark navbar-brown  navbar-hide-on-scroll sticky-top" id="my_seshat_navbar" style="z-index: 1000;">
+    <div class="container">
+            <span>
+                <a class="navbar-brand fw-bold" href="{% url 'seshat-index' %}"> <img style="width:50px" src="{% static 'myimages/SeshatLogo.png' %}" class="seshat-logo img-thumbnail rounded" alt="No Seshat Logo found."></a> 
+            </span>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item dropdown">
+                    <a class="nav-link active fw-bold" href="https://seshatdatabank.info" id="navbarDropdown" role="button" aria-expanded="false">
+                        Project Home
+                    </a>
+                </li>
+
+                <li class="nav-item dropdown">
+
+                    <a class="nav-link dropdown-toggle active fw-bold" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Variables
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-lg" aria-labelledby="navbarDropdown">
+                        <div class="row">
+                            <!-- Subcategory 1: General Variables -->
+                                <li class="dropdown-header"><span class="badge badge rounded-pill ms-2 px-2 pt-1 pb-1  fs-5 text-dark" style="background-color:rgba(127, 255, 212, 0.479); border:1px solid green;">Seshat</span> </li>
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'generalvars' %}">General Variables</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'scvars' %}">Social Complexity Variables</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'wfvars' %}">Warfare Variables (MilTech)</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'rtvars' %}">Religion Variables</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'ecvars' %}">Economy Variables </a>
+                                </li>
+                                <li><hr class="dropdown-divider mx-2"></li>
+
+                            <!-- Subcategory 2: Specific Variables -->
+                                <li class="dropdown-header"><span class="badge badge rounded-pill ms-2 px-2 pt-1 pb-1  fs-5 text-dark" style="background-color:rgba(255, 127, 80, 0.401); border:1px solid rgba(255, 127, 80);">CrisisDB</span> </li>
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'crisis_consequences_all' %}">Crisis Consequences</a>
+                                </li>
+
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'instability_events_all' %}">Instability Events</a>
+                                </li>
+
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'power_transitions_all' %}">Power Transitions</a>
+                                </li>
+
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'us_violence_paginated' %}">&#127482;&#127480; US Political Violence Database </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item fw-bold" href="{% url 'qing_vars' %}">Qing Crisis</a>
+                                </li>
+
+                        </div>
+                    </ul>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle active fw-bold" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Objects
+                    </a>
+                    <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                        <li>
+                            <a class="dropdown-item fw-bold" href="{% url 'polities-light' %}">Polities</a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item fw-bold" href="{% url 'polities-light' %}">Seshat Regions</a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item fw-bold" href="{% url 'capitals' %}">Capitals</a>
+                        </li>
+                        {%  if 'core.add_seshatprivatecommentpart' in user.get_all_permissions and 'core.add_capital' in user.get_all_permissions %}
+                        <li>
+                            <a  class="dropdown-item fw-bold" href="{% url 'settlements' %}">Settlements</a>
+                        </li>
+                        {% endif %}
+                        <li>
+                            <a class="dropdown-item fw-bold" href="{% url 'references' %}">References</a>
+                        </li>
+                     </ul>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle active fw-bold" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Connect
+                    </a>
+                    <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                        <li>
+                            <a class="dropdown-item fw-bold" href="{% url 'seshat-olddownloads' %}"><i class="fa-solid fa-download text-secondary"></i> &nbsp; Downloads</a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item fw-bold" href="https://seshat-global-history-databank.github.io/seshat/"><i class="fa-regular fa-file-lines text-secondary"></i> &nbsp; Documentation</a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item fw-bold" href="/api/"><i class="fa-solid fa-gear text-secondary"></i> &nbsp; API</a>
+                        </li>
+                        <li>
+                            <a  class="dropdown-item fw-bold" href="https://github.com/Seshat-Global-History-Databank/seshat"><i class="fa-brands fa-github text-secondary"></i> &nbsp; GitHub</a>
+                        </li>
+                        <li>
+                            <a  class="dropdown-item fw-bold" href="{% url 'variable_hierarchy' %}"><i class="fa-solid fa-feather text-secondary"></i> &nbsp; Codebook <small class="bg-teal px-1 rounded fw-normal text-light">NEW</small></a>
+                        </li>
+
+                        {%  if 'core.add_seshatprivatecommentpart' in user.get_all_permissions and 'core.add_capital' in user.get_all_permissions %}
+                        <li>
+                            <a  class="dropdown-item fw-bold" href="{% url 'seshat-research-network' %}"><i class="fa-solid fa-people-group text-secondary"></i> &nbsp;Research Network</a>
+                        </li>
+                        {% endif %}
+                        {%  if 'core.add_seshatprivatecommentpart' in user.get_all_permissions and 'core.add_capital' in user.get_all_permissions %}
+                        <li>
+                            <a  class="dropdown-item fw-bold" href="{% url 'seshat-permission-discussion' %}"><i class="fa-solid fa-lock text-secondary"></i> &nbsp;&nbsp;Permissions</a>
+                        </li>
+                        {% endif %}
+                        <li>
+                            <a  class="dropdown-item fw-bold" href="{% url 'terms_current' %}"><i class="fa-solid fa-signature"></i> &nbsp; User Agreement </a>
+                        </li>
+
+                     </ul>
+                </li>
+
+
+                <li class="nav-item">
+                    <a href="{% url 'world_map' %}" class="nav-link active fw-bold">World Map</a>
+                </li>
+
+                <li class="nav-item mx-5">
+                    {% autoescape off %}
+    
+                    <div class="search-container" >
+                        <form action="{% url 'search' %}" method="GET" accept-charset="UTF-8">
+                            {% csrf_token %}
+
+                            <input type="text" id="search-input" name="search" style="height:35px; width: 300px;" placeholder="&#128270; Search for a polity" autocomplete="off">
+                        </form>
+    
+                    </div>
+                    {% endautoescape %}
+    
+                    <div id="search-results"></div>
+    
+                </li>
+        </ul>
+                    <ul class="navbar-nav ms-auto d-lg-inline-flex">
+                        {% if user.is_authenticated %}
+                        <li class="nav-item mx-1">
+                            <a href="{% url 'account_logout' %}" class="pe-3  fw-light nav-link active" style="color:rgba(255,255,255,.55)"><strong>Logout </strong></a>
+                        </li>
+
+                        {%  if  'core.add_seshatprivatecommentpart' in user.get_all_permissions %}
+                        <li class="nav-item mx-1">
+                            <a href="{% url 'user-profile' %}" class="pe-2 text-light nav-link active"> <i class="fas fa-user-check text-light"></i><strong> {{ user.email|username_from_email }} </strong>
+                                <sup class="badge rounded-pill  fw-bold" style="padding: 3px 5px 2px 5px; color:#782823; background-color:#fffdf2;">{{ notifications_count }}</sup>
+                            </a>
+                        </li>
+
+                        {% else %}
+                        <li class="nav-item mx-1">
+                            <a href="#" class="pe-2 text-light nav-link active"> <i class="fas fa-user-check text-light"></i><strong> {{ user.email|username_from_email }} </strong>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% else %}
+                    <li class="nav-item mx-1">
+
+                        <a href="{% url 'account_signup' %}" class="pe-4 text-warning nav-link active"><strong> Sign Up <i class="fas fa-user-plus"></i> </strong></a>
+                    </li>
+
+                        <li class="nav-item mx-1">
+
+                        <a href="{% url 'account_login' %}" class="pe-2 text-warning nav-link active"><strong>Login <i class="fas fa-sign-in-alt"></i></strong></a>
+                    </li>
+
+                    {% endif %}
+                    </ul>
+
+
+        </div>
+
+        
+    </div>
+    
+</nav>
+
+<script>
+
+    $(document).ready(function(){
+        // Function to close search results
+        function closeSearchResults() {
+            $('#search-results').empty().hide();
+        }
+
+        // Function to position search results
+        function positionSearchResults() {
+            var inputPos = $('#search-input').offset();
+            var scrollTop = $(window).scrollTop(); // Get current scroll position
+            $('#search-results').css({
+                'top': inputPos.top + $('#search-input').outerHeight() - scrollTop,
+                'left': inputPos.left
+            });
+        }
+
+        // Keyup event on search input
+        $('#search-input').keyup(function(event){
+            var search_term = $(this).val();
+            var keyCode = event.keyCode || event.which;
+
+            // Make AJAX request only for alphanumeric keys, backspace, and space
+            if ((keyCode >= 48 && keyCode <= 255) || keyCode === 8 || keyCode === 32) {
+                // Make AJAX request
+                $.ajax({
+                    url: '/search_suggestions/',
+                    method: 'GET',
+                    data: {'search': search_term},
+                    success: function(data){
+                        $('#search-results').html(data);
+                        positionSearchResults();
+                        $('#search-results').show();
+                    }
+                });
+            }
+
+            // Handle up arrow key
+            if (keyCode === 38) {
+                var selectedItem = $('#search-results .search-item.selected');
+                if (selectedItem.length) {
+                    var prevItem = selectedItem.prev('.search-item');
+                    if (prevItem.length) {
+                        selectedItem.removeClass('selected');
+                        prevItem.addClass('selected');
+                    }
+                } else {
+                    $('#search-results .search-item:last-child').addClass('selected');
+                }
+            }
+
+            // Handle down arrow key
+            if (keyCode === 40) {
+                var selectedItem = $('#search-results .search-item.selected');
+                if (selectedItem.length) {
+                    var nextItem = selectedItem.next('.search-item');
+                    if (nextItem.length) {
+                        selectedItem.removeClass('selected');
+                        nextItem.addClass('selected');
+                    }
+                } else {
+                    $('#search-results .search-item:first-child').addClass('selected');
+                }
+            }
+
+            // Enter key
+            else if (event.keyCode === 13) {
+                var selectedItem = $('.search-item.selected');
+                if (selectedItem.length > 0) {
+                    var url = selectedItem.attr('href');
+                    if (url) {
+                        window.location.href = url;
+                    }
+                }
+            }
+        });
+
+
+
+        // Handle click event on suggested search items
+        $(document).on('click', '.search-item', function(){
+            var polityName = $(this).text();
+            window.location.href = '/polity-detail-main/?name=' + encodeURIComponent(polityName);
+        });
+
+        // Click event anywhere on the document
+        $(document).click(function(event) {
+            // Close search results if click is outside search container
+            if (!$(event.target).closest('.search-container').length) {
+                closeSearchResults();
+            }
+        });
+
+        // Scroll event anywhere on the document
+        $(window).scroll(function() {
+            // Reposition search results on scroll
+            positionSearchResults();
+        });
+
+        // Initial position of search results
+        positionSearchResults();
+    });
+
+
+</script>
+
+

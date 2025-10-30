@@ -4,8 +4,16 @@ name: test_code
 on:
   push:
     branches: [dev]
+    paths-ignore:
+      - 'docs/**'
+      - '.github/workflows/docs.yml'
+      - '.github/ISSUE_TEMPLATE/**'
   pull_request:
     branches: [dev]
+    paths-ignore:
+      - 'docs/**'
+      - '.github/workflows/docs.yml'
+      - '.github/ISSUE_TEMPLATE/**'
 
 jobs:
   test_core:
@@ -20,8 +28,8 @@ jobs:
         password: ${{ secrets.GH_TOKEN }}
     - name: Pull and run Docker image
       run: |
-        docker pull docker.pkg.github.com/edwardchalstrey1/seshat/tests-image:latest
-        docker run -d -p 5432:5432 -v ${{ github.workspace }}:/seshat -e DJANGO_SETTINGS_MODULE=seshat.settings.local -e POSTGRES_PASSWORD=postgres -e PGDATA=/var/lib/postgresql/data/db-files/ -e GITHUB_ACTIONS='true' --name seshat_testing docker.pkg.github.com/edwardchalstrey1/seshat/tests-image:latest
+        docker pull docker.pkg.github.com/seshat-global-history-databank/seshat/tests-image:latest
+        docker run -d -p 5432:5432 -v ${{ github.workspace }}:/seshat -e DJANGO_SETTINGS_MODULE=seshat.settings.local -e POSTGRES_PASSWORD=postgres -e PGDATA=/var/lib/postgresql/data/db-files/ -e GITHUB_ACTIONS='true' --name seshat_testing docker.pkg.github.com/seshat-global-history-databank/seshat/tests-image:latest
     - name: Sleep, then check PostgreSQL connectivity
       run: |
         sleep 10

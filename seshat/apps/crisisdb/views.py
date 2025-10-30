@@ -1,5 +1,5 @@
 
-from seshat.utils.utils import adder, dic_of_all_vars, list_of_all_Polities, dic_of_all_vars_in_sections, dic_of_all_vars_with_varhier
+from seshat.utils.utils import dic_of_all_vars, list_of_all_Polities, dic_of_all_vars_in_sections, dic_of_all_vars_with_varhier
 from django.db.models.base import Model
 # from django.http.response import HttpResponse
 from django.shortcuts import render, get_object_or_404, HttpResponse, redirect
@@ -8,22 +8,28 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.utils.safestring import mark_safe
 from django.views.generic.list import ListView
 
+from django.utils import timezone
+
+
 from django.contrib.contenttypes.models import ContentType
 
 from django.views.generic.edit import CreateView, UpdateView, DeleteView
 
-from django.db.models import F, Count, CharField, ExpressionWrapper
+from django.db.models import F, Count, CharField, ExpressionWrapper, Q
 from ..general.mixins import PolityIdMixin
 
 
 from django.http import HttpResponseRedirect, response, JsonResponse, HttpResponseForbidden
-from ..core.models import Citation, Reference, Polity, Section, Subsection, Country, Variablehierarchy, SeshatComment, SeshatCommentPart
+from ..core.models import Citation, Reference, Polity, Section, Subsection, Country, Variablehierarchy, SeshatComment, SeshatCommentPart, SeshatPrivateCommentPart
 from seshat.apps.accounts.models import Seshat_Expert
+
+from collections import Counter
 
 # from .mycodes import *
 from django.conf import settings
 
 from django.urls import reverse, reverse_lazy
+from math import ceil
 
 from django.views import generic
 import csv
@@ -48,12 +54,30 @@ def remove_html_tags(text):
     clean = re.compile('<.*?>')
     return re.sub(clean, '', text)
 
-from .models import Power_transition, Crisis_consequence, Human_sacrifice, External_conflict, Internal_conflict, External_conflict_side, Agricultural_population, Arable_land, Arable_land_per_farmer, Gross_grain_shared_per_agricultural_population, Net_grain_shared_per_agricultural_population, Surplus, Military_expense, Silver_inflow, Silver_stock, Total_population, Gdp_per_capita, Drought_event, Locust_event, Socioeconomic_turmoil_event, Crop_failure_event, Famine_event, Disease_outbreak, Us_location, Us_violence_subtype, Us_violence_data_source, Us_violence
+from .models import Power_transition, Crisis_consequence, Human_sacrifice, External_conflict, Internal_conflict, External_conflict_side, Agricultural_population, Arable_land, Arable_land_per_farmer, Gross_grain_shared_per_agricultural_population, Net_grain_shared_per_agricultural_population, Surplus, Military_expense, Silver_inflow, Silver_stock, Total_population, Gdp_per_capita, Drought_event, Locust_event, Socioeconomic_turmoil_event, Crop_failure_event, Famine_event, Disease_outbreak, Us_location, Us_violence_subtype, Us_violence_data_source, Us_violence, Check_choice, Instability_event, Instability_type
 
 
-from .forms import Power_transitionForm, Crisis_consequenceForm, Human_sacrificeForm, External_conflictForm, Internal_conflictForm, External_conflict_sideForm, Agricultural_populationForm, Arable_landForm, Arable_land_per_farmerForm, Gross_grain_shared_per_agricultural_populationForm, Net_grain_shared_per_agricultural_populationForm, SurplusForm, Military_expenseForm, Silver_inflowForm, Silver_stockForm, Total_populationForm, Gdp_per_capitaForm, Drought_eventForm, Locust_eventForm, Socioeconomic_turmoil_eventForm, Crop_failure_eventForm, Famine_eventForm, Disease_outbreakForm, Us_locationForm, Us_violence_subtypeForm, Us_violence_data_sourceForm, Us_violenceForm
+from .forms import Power_transitionForm, Crisis_consequenceForm, Human_sacrificeForm, External_conflictForm, Internal_conflictForm, External_conflict_sideForm, Agricultural_populationForm, Arable_landForm, Arable_land_per_farmerForm, Gross_grain_shared_per_agricultural_populationForm, Net_grain_shared_per_agricultural_populationForm, SurplusForm, Military_expenseForm, Silver_inflowForm, Silver_stockForm, Total_populationForm, Gdp_per_capitaForm, Drought_eventForm, Locust_eventForm, Socioeconomic_turmoil_eventForm, Crop_failure_eventForm, Famine_eventForm, Disease_outbreakForm, Us_locationForm, Us_violence_subtypeForm, Us_violence_data_sourceForm, Us_violenceForm, CheckChoiceForm
 
 
+BATCH_1_END = timezone.make_aware(datetime.datetime(2025, 3, 29))
+BATCH_2_END =timezone.make_aware(datetime.datetime(2025, 4, 11))
+
+
+# Create View
+class CheckChoiceCreateView(CreateView):
+    model = Check_choice
+    form_class = CheckChoiceForm
+    template_name = "crisisdb/check_choice_form.html"
+    success_url = reverse_lazy('instability_events_all')
+
+
+# Edit (Update) View
+class CheckChoiceUpdateView(UpdateView):
+    model = Check_choice
+    form_class = CheckChoiceForm
+    template_name = "crisisdb/check_choice_form.html"
+    success_url = reverse_lazy('instability_events_all')
 
 
 # Consequences of Crisis:
@@ -445,7 +469,7 @@ class Crisis_consequenceDetailView(PermissionRequiredMixin, generic.DetailView):
     permission_required = 'core.add_capital'
 
 
-@permission_required('core.view_capital')
+@login_required
 def crisis_consequence_download(request):
     """
     Download all Crisis_consequence instances as CSV.
@@ -495,7 +519,7 @@ def crisis_consequence_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def crisis_consequence_meta_download(request):
     """
     Download the metadata for Crisis_consequence instances as CSV.
@@ -805,9 +829,6 @@ class Power_transitionListView(PermissionRequiredMixin, generic.ListView):
 class Power_transitionListViewAll(PermissionRequiredMixin, generic.ListView):
     """
     View for listing all Power_transition instances.
-
-    Note:
-        This view is only accessible to users with the 'add_capital' permission.
     """
     model = Power_transition
     template_name = "crisisdb/power_transition/power_transition_list_all_new.html"
@@ -858,6 +879,9 @@ class Power_transitionListViewAll(PermissionRequiredMixin, generic.ListView):
                         'polity_end_year': 2000,
                         'trans_list': []
                         }
+            has_description = False
+            if transition.description:
+                has_description = True
 
             pols_dict[polity_id]['trans_list'].append({
                 'year_from': transition.year_from,
@@ -866,8 +890,6 @@ class Power_transitionListViewAll(PermissionRequiredMixin, generic.ListView):
                 'successor': transition.successor,
                 'name': transition.name,
                 'trans_id': transition.id,
-
-
                 'overturn': transition.overturn,
                 'predecessor_assassination':  transition.predecessor_assassination,
                 'intra_elite': transition.intra_elite,
@@ -876,6 +898,7 @@ class Power_transitionListViewAll(PermissionRequiredMixin, generic.ListView):
                 'separatist_rebellion': transition.separatist_rebellion,
                 'external_invasion': transition.external_invasion,
                 'external_interference': transition.external_interference,
+                'has_description': has_description,
             })
         #print(grouped_dict)
 
@@ -905,6 +928,12 @@ class Power_transitionListViewAll(PermissionRequiredMixin, generic.ListView):
         context['orderby'] = self.request.GET.get('orderby', 'year_from')
 
         return context
+    
+    # Override the method to render the custom permission denied page
+    def handle_no_permission(self):
+        if not self.request.user.has_perm(self.permission_required):
+            return render(self.request, 'core/permission_denied.html', status=403)
+        return super().handle_no_permission()
 
 class Power_transitionDetailView(PermissionRequiredMixin, generic.DetailView):
     """
@@ -918,7 +947,7 @@ class Power_transitionDetailView(PermissionRequiredMixin, generic.DetailView):
     permission_required = 'core.add_capital'
 
 
-@permission_required('core.view_capital')
+@login_required
 def power_transition_download(request):
     """
     Download all Power_transition instances as CSV.
@@ -956,7 +985,7 @@ def power_transition_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def power_transition_meta_download(request):
     """
     Download the metadata for Power_transition instances as CSV.
@@ -1263,7 +1292,7 @@ class Human_sacrificeDetailView(PermissionRequiredMixin, generic.DetailView):
 
 
 
-@permission_required('core.view_capital')
+@login_required
 def human_sacrifice_download(request):
     """
     Download all Human_sacrifice instances as CSV.
@@ -1317,7 +1346,7 @@ def create_a_comment_with_a_subcomment(request, hs_instance_id):
     Upon calling this function, I want to create a subcomment and assign it to a comment and then assign the comment to the model_name with id=hs_instance_id.
     """
     # Create a new comment instance and save it to the database
-    comment_instance = SeshatComment.objects.create(text='a new_comment_text')
+    comment_instance = SeshatComment.objects.create(text='')
     user_logged_in = request.user
     
     # Get the Seshat_Expert instance associated with the user
@@ -1342,7 +1371,7 @@ def create_a_comment_with_a_subcomment(request, hs_instance_id):
     return redirect('seshatcomment-update', pk=comment_instance.id)
 
 
-@permission_required('core.view_capital')
+@login_required
 def human_sacrifice_meta_download(request):
     """
     Download the metadata for Human_sacrifice instances as CSV.
@@ -1533,7 +1562,7 @@ class External_conflictDetailView(generic.DetailView):
     template_name = "crisisdb/external_conflict/external_conflict_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def external_conflict_download(request):
     """
     Download all External_conflict instances as CSV.
@@ -1562,7 +1591,7 @@ def external_conflict_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def external_conflict_meta_download(request):
     """
     Download the metadata for External_conflict instances as CSV.
@@ -1752,7 +1781,7 @@ class Internal_conflictDetailView(generic.DetailView):
     template_name = "crisisdb/internal_conflict/internal_conflict_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def internal_conflict_download(request):
     """
     Download all Internal_conflict instances as CSV.
@@ -1781,7 +1810,7 @@ def internal_conflict_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def internal_conflict_meta_download(request):
     """
     Download the metadata for Internal_conflict instances as CSV.
@@ -1972,7 +2001,7 @@ class External_conflict_sideDetailView(generic.DetailView):
     template_name = "crisisdb/external_conflict_side/external_conflict_side_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def external_conflict_side_download(request):
     """
     Download all External_conflict_side instances as CSV.
@@ -2001,7 +2030,7 @@ def external_conflict_side_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def external_conflict_side_meta_download(request):
     """
     Download the metadata for External_conflict_side instances as CSV.
@@ -2191,7 +2220,7 @@ class Agricultural_populationDetailView(generic.DetailView):
     template_name = "crisisdb/agricultural_population/agricultural_population_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def agricultural_population_download(request):
     """
     Download all Agricultural_population instances as CSV.
@@ -2220,7 +2249,7 @@ def agricultural_population_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def agricultural_population_meta_download(request):
     """
     Download the metadata for Agricultural_population instances as CSV.
@@ -2408,7 +2437,7 @@ class Arable_landDetailView(generic.DetailView):
     template_name = "crisisdb/arable_land/arable_land_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def arable_land_download(request):
     """
     Download all Arable_land instances as CSV.
@@ -2437,7 +2466,7 @@ def arable_land_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def arable_land_meta_download(request):
     """
     Download the metadata for Arable_land instances as CSV.
@@ -2629,7 +2658,7 @@ class Arable_land_per_farmerDetailView(generic.DetailView):
     template_name = "crisisdb/arable_land_per_farmer/arable_land_per_farmer_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def arable_land_per_farmer_download(request):
     """
     Download all Arable_land_per_farmer instances as CSV.
@@ -2658,7 +2687,7 @@ def arable_land_per_farmer_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def arable_land_per_farmer_meta_download(request):
     """
     Download the metadata for Arable_land_per_farmer instances as CSV.
@@ -2849,7 +2878,7 @@ class Gross_grain_shared_per_agricultural_populationDetailView(generic.DetailVie
     template_name = "crisisdb/gross_grain_shared_per_agricultural_population/gross_grain_shared_per_agricultural_population_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def gross_grain_shared_per_agricultural_population_download(request):
     """
     Download all Gross_grain_shared_per_agricultural_population instances as CSV.
@@ -2878,7 +2907,7 @@ def gross_grain_shared_per_agricultural_population_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def gross_grain_shared_per_agricultural_population_meta_download(request):
     """
     Download the metadata for Gross_grain_shared_per_agricultural_population instances as CSV.
@@ -3073,7 +3102,7 @@ class Net_grain_shared_per_agricultural_populationDetailView(generic.DetailView)
     template_name = "crisisdb/net_grain_shared_per_agricultural_population/net_grain_shared_per_agricultural_population_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def net_grain_shared_per_agricultural_population_download(request):
     """
     Download all Net_grain_shared_per_agricultural_population instances as CSV.
@@ -3102,7 +3131,7 @@ def net_grain_shared_per_agricultural_population_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def net_grain_shared_per_agricultural_population_meta_download(request):
     """
     Download the metadata for Net_grain_shared_per_agricultural_population instances as CSV.
@@ -3288,7 +3317,7 @@ class SurplusDetailView(generic.DetailView):
     template_name = "crisisdb/surplus/surplus_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def surplus_download(request):
     """
     Download all Surplus instances as CSV.
@@ -3317,7 +3346,7 @@ def surplus_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def surplus_meta_download(request):
     """
     Download the metadata for Surplus instances as CSV.
@@ -3508,7 +3537,7 @@ class Military_expenseDetailView(generic.DetailView):
     template_name = "crisisdb/military_expense/military_expense_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def military_expense_download(request):
     """
     Download all Military_expense instances as CSV.
@@ -3537,7 +3566,7 @@ def military_expense_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def military_expense_meta_download(request):
     """
     Download the metadata for Military_expense instances as CSV.
@@ -3728,7 +3757,7 @@ class Silver_inflowDetailView(generic.DetailView):
     template_name = "crisisdb/silver_inflow/silver_inflow_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def silver_inflow_download(request):
     """
     Download all Silver_inflow instances as CSV.
@@ -3757,7 +3786,7 @@ def silver_inflow_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def silver_inflow_meta_download(request):
     """
     Download the metadata for Silver_inflow instances as CSV.
@@ -3949,7 +3978,7 @@ class Silver_stockDetailView(generic.DetailView):
     template_name = "crisisdb/silver_stock/silver_stock_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def silver_stock_download(request):
     """
     Download all Silver_stock instances as CSV.
@@ -3978,7 +4007,7 @@ def silver_stock_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def silver_stock_meta_download(request):
     """
     Download the metadata for Silver_stock instances as CSV.
@@ -4172,7 +4201,7 @@ class Total_populationDetailView(generic.DetailView):
     template_name = "crisisdb/total_population/total_population_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def total_population_download(request):
     """
     Download all Total_population instances as CSV.
@@ -4201,7 +4230,7 @@ def total_population_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def total_population_meta_download(request):
     """
     Download the metadata for Total_population instances as CSV.
@@ -4396,7 +4425,7 @@ class Gdp_per_capitaDetailView(generic.DetailView):
     template_name = "crisisdb/gdp_per_capita/gdp_per_capita_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def gdp_per_capita_download(request):
     """
     Download all Gdp_per_capita instances as CSV.
@@ -4425,7 +4454,7 @@ def gdp_per_capita_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def gdp_per_capita_meta_download(request):
     """
     Download the metadata for Gdp_per_capita instances as CSV.
@@ -4619,7 +4648,7 @@ class Drought_eventDetailView(generic.DetailView):
     template_name = "crisisdb/drought_event/drought_event_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def drought_event_download(request):
     """
     Download all Drought_event instances as CSV.
@@ -4648,7 +4677,7 @@ def drought_event_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def drought_event_meta_download(request):
     """
     Download the metadata for Drought_event instances as CSV.
@@ -4839,7 +4868,7 @@ class Locust_eventDetailView(generic.DetailView):
     template_name = "crisisdb/locust_event/locust_event_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def locust_event_download(request):
     """
     Download all Locust_event instances as CSV.
@@ -4868,7 +4897,7 @@ def locust_event_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def locust_event_meta_download(request):
     """
     Download the metadata for Locust_event instances as CSV.
@@ -5059,7 +5088,7 @@ class Socioeconomic_turmoil_eventDetailView(generic.DetailView):
     template_name = "crisisdb/socioeconomic_turmoil_event/socioeconomic_turmoil_event_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def socioeconomic_turmoil_event_download(request):
     """
     Download all Socioeconomic_turmoil_event instances as CSV.
@@ -5088,7 +5117,7 @@ def socioeconomic_turmoil_event_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def socioeconomic_turmoil_event_meta_download(request):
     """
     Download the metadata for Socioeconomic_turmoil_event instances as CSV.
@@ -5280,7 +5309,7 @@ class Crop_failure_eventDetailView(generic.DetailView):
     template_name = "crisisdb/crop_failure_event/crop_failure_event_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def crop_failure_event_download(request):
     """
     Download all Crop_failure_event instances as CSV.
@@ -5309,7 +5338,7 @@ def crop_failure_event_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def crop_failure_event_meta_download(request):
     """
     Download the metadata for Crop_failure_event instances as CSV.
@@ -5499,7 +5528,7 @@ class Famine_eventDetailView(generic.DetailView):
     template_name = "crisisdb/famine_event/famine_event_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def famine_event_download(request):
     """
     Download all Famine_event instances as CSV.
@@ -5528,7 +5557,7 @@ def famine_event_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def famine_event_meta_download(request):
     """
     Download the metadata for Famine_event instances as CSV.
@@ -5719,7 +5748,7 @@ class Disease_outbreakDetailView(generic.DetailView):
     template_name = "crisisdb/disease_outbreak/disease_outbreak_detail.html"
 
 
-@permission_required('core.view_capital')
+@login_required
 def disease_outbreak_download(request):
     """
     Download all Disease_outbreak instances as CSV.
@@ -5748,7 +5777,7 @@ def disease_outbreak_download(request):
 
     return response
 
-@permission_required('core.view_capital')
+@login_required
 def disease_outbreak_meta_download(request):
     """
     Download the metadata for Disease_outbreak instances as CSV.
@@ -5875,8 +5904,6 @@ def playground(request):
     Returns:
         dict: Context data for the view
     """
-    if request.method == "POST":
-        print(request.POST.get("selected_pols", 'Hallo'))
     all_pols = list_of_all_Polities()
     all_vars = dic_of_all_vars_with_varhier()
     all_vars_plus = dic_of_all_vars_in_sections()
@@ -5907,16 +5934,16 @@ def playgrounddownload(request):
     # sort it out and spit it out
     # small task: download what we have on seshat_api
     checked_pols = request.POST.getlist("selected_pols")
-    print("The checked politys are:", checked_pols)
+    #print("The checked politys are:", checked_pols)
 
     checked_vars = request.POST.getlist("selected_vars")
-    print("The checked vars are:", checked_vars)
+    #print("The checked vars are:", checked_vars)
 
     new_checked_vars = ["crisisdb_" + item.lower() + '_related' for item in checked_vars]
-    print("The modified checked vars are:", new_checked_vars)
+    #print("The modified checked vars are:", new_checked_vars)
 
     checked_separator = request.POST.get("SeparatorRadioOptions")
-    print("The checked separator are:", checked_separator)
+    #print("The checked separator are:", checked_separator)
 
     if checked_separator == "comma":
         checked_sep = ","
@@ -5927,7 +5954,7 @@ def playgrounddownload(request):
 
     url = "http://127.0.0.1:8000/api/politys-api/"
     #url = "https://www.majidbenam.com/api/politys/"
-    print(url)
+    #print(url)
 
 
     headers = CaseInsensitiveDict()
@@ -6158,7 +6185,7 @@ class UsViolenceUpdateView(PermissionRequiredMixin, UpdateView):
     success_url = reverse_lazy('us_violence_paginated')
 
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_all_american_violence(request):
     """
     Download all Us_violence instances as CSV.
@@ -6194,7 +6221,7 @@ def download_csv_all_american_violence(request):
     return response
 
 
-@permission_required('core.view_capital')
+@login_required
 def download_csv_all_american_violence2(request):
     """
     Download all Us_violence instances as CSV.
@@ -6310,3 +6337,403 @@ def delete_object_view(request, model_class, pk, var_name):
     messages.success(request, f"{var_name} has been deleted successfully.")
 
     return redirect(success_url)
+
+
+@permission_required('core.add_seshatprivatecommentpart')
+def instability_analytics(request):
+    #queryset = Instability_event.objects.all()
+    #queryset = Instability_event.objects.filter(polity__unreliable_instability_events=False)
+    queryset = Instability_event.objects.filter(
+        polity__unreliable_instability_events=False
+    ).only(
+        'id', 'created_date', 'inst_extent', 'inst_intensity', 'real_event_check', 'inst_type', 'ra_check', 'curator', 'comment', 'private_comment'
+    )
+
+    all_events_count= len(queryset)
+
+
+    # Get distinct private_comment IDs that have at least one part
+    valid_private_comment_ids = SeshatPrivateCommentPart.objects.values_list(
+        'private_comment_id', flat=True
+    ).distinct()
+    # Get all unique curators by role for dropdowns
+    #all_curators = Seshat_Expert.objects.all()
+
+    curator_ids = queryset.values_list('curator__id', flat=True).distinct()
+    curators_with_contributions = Seshat_Expert.objects.filter(id__in=curator_ids)
+
+    researcher_choices = curators_with_contributions.filter(role__in=['Researcher', 'Seshat Admin', 'Lead Researcher'])
+    expert_choices = curators_with_contributions.filter(role='Seshat Expert')
+
+    # Filter by selected researcher
+    selected_researcher_id = request.GET.get('researcher')
+    if selected_researcher_id:
+        queryset = queryset.filter(curator__id=selected_researcher_id)
+
+    if selected_researcher_id:
+        try:
+            selected_researcher = Seshat_Expert.objects.select_related("user").get(id=selected_researcher_id)
+        except Seshat_Expert.DoesNotExist:
+            selected_researcher = None
+    else:
+        selected_researcher = None
+
+    selected_batch = request.GET.get('selected_batch')
+
+    if selected_batch:
+        if selected_batch == "Batch 1":
+            queryset = queryset.filter(created_date__lt=BATCH_1_END)
+        elif selected_batch == "Batch 2":
+            queryset = queryset.filter(
+                created_date__gte=BATCH_1_END,
+                created_date__lt=BATCH_2_END
+            )
+        elif selected_batch == "Batch 3":
+            queryset = queryset.filter(created_date__gte=BATCH_2_END)
+    # Filter by selected expert
+    selected_expert_id = request.GET.get('expert')
+    if selected_expert_id:
+        queryset = queryset.filter(curator__id=selected_expert_id)
+
+    if selected_expert_id:
+        try:
+            selected_expert = Seshat_Expert.objects.select_related("user").get(id=selected_expert_id)
+        except Seshat_Expert.DoesNotExist:
+            selected_expert = None
+    else:
+        selected_expert = None
+
+    # Filter for comment existence
+    has_comment = request.GET.get("has_comment")
+    if has_comment == "1":
+        queryset = queryset.filter(comment__isnull=False)
+    elif has_comment == "0":
+        queryset = queryset.filter(comment__isnull=True)
+
+    # Filter for private comment existence
+    has_private_comment = request.GET.get("has_private_comment")
+    if has_private_comment == "1":
+        queryset = queryset.filter(private_comment__id__in=valid_private_comment_ids)
+    elif has_private_comment == "0":
+        queryset = queryset.exclude(private_comment__id__in=valid_private_comment_ids)
+
+    # Filter by polity
+    polity_id = request.GET.get("polity")
+    if polity_id:
+        queryset = queryset.filter(polity_id=polity_id)
+    
+    # Get selected event types from GET (list of ids as strings)
+    selected_inst_type_ids = request.GET.getlist("inst_type")
+
+    if selected_inst_type_ids:
+        queryset = queryset.filter(inst_type__id__in=selected_inst_type_ids)
+
+    # Get selected event types from GET (list of ids as strings)
+    selected_ra_check_ids = request.GET.getlist("ra_check")
+
+    if selected_ra_check_ids:
+        queryset = queryset.filter(ra_check__id__in=selected_ra_check_ids)
+
+    # Apply filters
+    inst_extent = request.GET.get("inst_extent")
+    if inst_extent:
+        queryset = queryset.filter(inst_extent=inst_extent)
+
+    inst_intensity = request.GET.get("inst_intensity")
+    if inst_intensity:
+        queryset = queryset.filter(inst_intensity=inst_intensity)
+
+    real_check = request.GET.get("real_event_check")
+    if real_check:
+        queryset = queryset.filter(real_event_check=real_check)
+
+    queryset_diff = queryset.annotate(curator_count=Count("curator")).filter(curator_count__gt=0)
+
+
+    # Prepare chart data
+    extent_data = queryset.values("inst_extent").annotate(count=Count("id"))
+    intensity_data = queryset.values("inst_intensity").annotate(count=Count("id"))
+
+    # Step 1: Collect all valid years from queryset
+    year_values = queryset.values_list("llm_year_from", flat=True).exclude(llm_year_from__isnull=True)
+
+    # Step 2: Convert years to centuries
+    def year_to_century(year):
+        if year == 0:
+            return "1st century CE"  # year 0 does not officially exist in BCE/CE
+
+        is_bce = year < 0
+        abs_year = abs(year)
+
+        century = ceil(abs_year / 100)
+
+        if 10 < century % 100 < 14:
+            suffix = "th"
+        elif century % 10 == 1:
+            suffix = "st"
+        elif century % 10 == 2:
+            suffix = "nd"
+        elif century % 10 == 3:
+            suffix = "rd"
+        else:
+            suffix = "th"
+
+        label = f"{century}{suffix} century"
+        return f"{'-' if year < 0 else ''}{label} {'BCE' if is_bce else 'CE'}"
+
+
+    century_counts = Counter()
+    for year in year_values:
+        century_label = year_to_century(year)
+        century_counts[century_label] += 1
+
+    def extract_numeric(century_str):
+        century_str_ohne = century_str.replace('BCE', '').replace('CE', '')
+        return int(century_str_ohne.split('th')[0].split('st')[0].split('nd')[0].split('rd')[0])
+
+
+    century_chart_data = sorted(
+        [{"century": century, "count": count,} for century, count in century_counts.items()],
+        key=lambda x: extract_numeric(x["century"])
+    )
+
+    real_check_counts = Counter(
+        event.real_event_check or "None" for event in queryset_diff
+    )
+
+    xyz = Instability_event._meta.get_field("real_event_check").choices
+    real_check_label_map = dict(xyz)
+    real_check_label_map["None"] = "None"
+
+    real_check_data = [
+        {
+            "label": real_check_label_map.get(code, code),
+            "count": count
+        }
+        for code, count in real_check_counts.items()
+    ]
+
+    def get_batch_label(created_date):
+        if created_date is None:
+            return "Unknown"
+
+        # Make sure the datetime is timezone-aware
+        if timezone.is_naive(created_date):
+            created_date = timezone.make_aware(created_date)
+
+        if created_date < BATCH_1_END:
+            return "Batch 1"
+        elif BATCH_1_END <= created_date < BATCH_2_END:
+            return "Batch 2"
+        else:
+            return "Batch 3"
+    # Step 1: Assign batch label per event
+    batch_labels = [
+            get_batch_label(dt) for dt in queryset.values_list("created_date", flat=True)
+    ]
+
+    # Step 2: Count occurrences
+    batch_counts = Counter(batch_labels)
+
+    # Step 3: Prepare chart data
+    batch_data = [
+        {"label": label, "count": count}
+        for label, count in sorted(batch_counts.items(), key=lambda x: x[0])
+    ]
+
+    def color_mapper(x):
+        if x == "Green":
+            return "#008080"
+        elif x == "Blue":
+            return "#1E90FF"
+        elif x == "Red":
+            return "#DC143C"
+        else:
+            return "#111222"
+        
+    check_counts = Check_choice.objects.filter(crisisdb_instability_events__in=queryset).annotate(count=Count('crisisdb_instability_events')).values('name', 'color', 'count')
+    check_choice_data = [
+        {"label": c['name'], "count": c['count'], "color": color_mapper(c['color'])} for c in check_counts]
+
+    inst_type_counts = (
+        Instability_type.objects
+        .filter(crisisdb_instability_events__in=queryset)
+        .annotate(count=Count('crisisdb_instability_events'))
+        .values('name', 'count')
+    )
+
+    inst_type_data = [
+        {"label": row["name"], "count": row["count"]}
+        for row in inst_type_counts
+    ]
+
+    curators_with_counts = (
+        Seshat_Expert.objects
+        .filter(crisisdb_instability_events__in=queryset)  # reverse M2M relation
+        .select_related("user")
+        .annotate(event_count=Count("crisisdb_instability_events", distinct=True))
+        .filter(event_count__gt=0)
+    )
+
+    researcher_chart_data = sorted([
+        {
+            "label": curator.user.full_name or f"user with ID: {curator.user.id}",
+            "count": curator.event_count
+        }
+        for curator in curators_with_counts
+        if curator.role in ['Researcher', 'Seshat Admin', 'Lead Researcher']
+    ], key=lambda x: x["count"], reverse=True)
+
+    expert_chart_data = sorted([
+        {
+            "label": curator.user.full_name or f"user with ID: {curator.user.id}",
+            "count": curator.event_count
+        }
+        for curator in curators_with_counts
+        if curator.role == 'Seshat Expert'
+    ], key=lambda x: x["count"], reverse=True)
+
+
+    # Prepare Chart Data for Comment & Private Comment
+    total_events = queryset.count()
+
+    with_comment = queryset.exclude(comment__isnull=True).count()
+    with_private_comment = queryset.filter(private_comment__id__in=valid_private_comment_ids).distinct().count()
+
+    comment_chart_data = [
+        {"label": "Seshat Description", "count": with_comment},
+        {"label": "AI Description", "count": total_events - with_comment}
+    ]
+
+    private_comment_chart_data = [
+        {"label": "Has Private Comment", "count": with_private_comment},
+        {"label": "No Private Comments", "count": total_events - with_private_comment}
+    ]
+
+    polity_ids_in_list = Instability_event.objects.filter(polity__unreliable_instability_events=False).values_list('polity_id', flat=True).distinct()
+    polities = Polity.objects.filter(id__in=polity_ids_in_list).order_by('new_name')    
+
+
+
+    # Comparisons
+    def get_llm_comparison_data(queryset, field, llm_field, label):
+        match = 0
+        disagree = 0
+        missing = 0
+
+        for obj in queryset:
+            val = getattr(obj, field)
+            llm_val = getattr(obj, llm_field)
+            if val is None or llm_val is None:
+                missing += 1
+            elif val == llm_val:
+                match += 1
+            else:
+                disagree += 1
+
+        return [{
+                    "label": "Same", 
+                    "count": match,
+                    "color": "#90d6ff"
+                },
+                {
+                    "label": "Different", 
+                    "count": disagree,
+                    "color": "#ff7675"
+
+                },
+                # {
+                #     "label": "Missing", 
+                #     "count": missing,
+                #     "color": "#190605"
+                # },
+            ]
+
+    def get_llm_year_range_comparison(queryset):
+        match = 0
+        disagree = 0
+        missing = 0
+
+        for obj in queryset:
+            val_from = obj.year_from
+            val_to = obj.year_to
+            llm_from = obj.llm_year_from
+            llm_to = obj.llm_year_to
+
+            if val_to is None:
+                val_to = val_from
+
+            if llm_to is None:
+                llm_to = llm_from
+
+            if None in [val_from, val_to, llm_from, llm_to]:
+                missing += 1
+            elif val_from == llm_from and val_to == llm_to:
+                match += 1
+            else:
+                #print(f"{val_from}__{val_to}__{llm_from}__{llm_to}")
+                disagree += 1
+
+        return [
+            {"label": "Same Range", "count": match, "color": "#90d6ff"},
+            {"label": "Different Range", "count": disagree, "color": "#ff7675"},
+            # {"label": "Missing", "count": missing, "color": "#666666"},
+        ]
+    
+
+    # Run for relevant fields
+    intensity_comp_chart_data = get_llm_comparison_data(queryset_diff, "inst_intensity", "llm_inst_intensity", "Instability Intensity")
+    extent_comp_chart_data = get_llm_comparison_data(queryset_diff, "inst_extent", "llm_inst_extent", "Instability Extent")
+    #year_from_comp_chart_data = get_llm_comparison_data(queryset_diff, "year_from", "llm_year_from", "Instability Start Year")
+
+    #year_to_comp_chart_data = get_llm_comparison_data(queryset_diff, "year_to", "llm_year_to", "Instability End Year")
+
+    year_range_comp_chart_data = get_llm_year_range_comparison(queryset_diff)
+
+    # Add the polity based anayltics
+    # add the references, the most common references, etc.
+
+    context = {
+        "events": queryset,
+        "all_events_count": all_events_count,
+        "extent_data": list(extent_data),
+        "intensity_data": list(intensity_data),
+        "INST_EXTENT_CHOICES": Instability_event._meta.get_field("inst_extent").choices,
+        "INST_INTENSITY_CHOICES": Instability_event._meta.get_field("inst_intensity").choices,
+        "REAL_EVENT_CHECK_CHOICES": Instability_event._meta.get_field("real_event_check").choices,
+        'real_check_data': real_check_data,
+        "check_choice_data": check_choice_data,
+        'inst_type_data': inst_type_data,
+        "researcher_chart_data": researcher_chart_data,
+        "expert_chart_data": expert_chart_data,
+        "researcher_choices": researcher_choices,
+        "expert_choices": expert_choices,
+        "selected_researcher_id": selected_researcher_id,
+        "selected_researcher": selected_researcher,
+        "selected_expert_id": selected_expert_id,
+        "selected_expert": selected_expert,
+        "century_chart_data": century_chart_data,
+        "has_comment": has_comment,
+        "has_private_comment": has_private_comment,
+        "selected_polity_id": polity_id,
+        "comment_chart_data": comment_chart_data,
+        "private_comment_chart_data": private_comment_chart_data,
+        'polities': polities,
+        "instability_types": Instability_type.objects.all(),
+        "selected_inst_type_ids": selected_inst_type_ids,
+        "check_choices": Check_choice.objects.all(),
+        "selected_ra_check_ids": selected_ra_check_ids,
+        'batch_data': batch_data,
+        "intensity_comp_chart_data": intensity_comp_chart_data,
+        "extent_comp_chart_data": extent_comp_chart_data,
+        "year_range_comp_chart_data": year_range_comp_chart_data,
+        'total_checked': len(queryset_diff),
+        #"year_to_comp_chart_data": year_to_comp_chart_data,
+        
+
+    }
+
+    context['unreliable_polities'] = Polity.objects.filter(unreliable_instability_events=True).order_by('new_name')
+
+    return render(request, "crisisdb/instability_analytics.html", context)
+

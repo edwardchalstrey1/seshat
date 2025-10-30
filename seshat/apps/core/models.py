@@ -36,37 +36,69 @@ def give_me_a_color_for_expert(value):
         str: A color for the expert.
     """
     light_colors = [
-    '#e6b8af',
-    '#f4cccc',
-    '#fce5cd',
-    '#fff2cc',
-    '#d9ead3',
-    '#d0e0e3',
-    '#c9daf8',
-    '#cfe2f3',
-    '#d9d2e9',
-    '#ead1dc',
-    '#dd7e6b',
-    '#ea9999',
-    '#f9cb9c',
-    '#ffe599',
-    '#b6d7a8',
-    '#a2c4c9',
-    '#a4c2f4',
-    '#9fc5e8',
-    '#b4a7d6',
-    '#d5a6bd',
-    '#cc4125',
-    '#e06666',
-    '#f6b26b',
-    '#ffd966',
-    '#93c47d',
-    '#76a5af',
-    '#6d9eeb',
-    '#6fa8dc',
-    '#8e7cc3',
-    '#c27ba0',
+    '#b86354',  # Darker red tone of #e6b8af
+    '#cc6666',  # Darker red tone of #f4cccc
+    '#d9a065',  # Darker orange tone of #fce5cd
+    '#d6b656',  # Darker yellow tone of #fff2cc
+    '#94b373',  # Darker green tone of #d9ead3
+    '#6c8488',  # Darker blue-gray tone of #d0e0e3
+    '#6a92d1',  # Darker blue tone of #c9daf8
+    '#7292a6',  # Darker gray-blue tone of #cfe2f3
+    '#8f78c3',  # Darker purple tone of #d9d2e9
+    '#c35b7f',  # Darker pink-purple tone of #ead1dc
+    '#a93d2b',  # Darker orange-red tone of #dd7e6b
+    '#b85454',  # Darker red tone of #ea9999
+    '#e09957',  # Darker orange tone of #f9cb9c
+    '#d7b942',  # Darker yellow tone of #ffe599
+    '#79a659',  # Darker green tone of #b6d7a8
+    '#4e7476',  # Darker teal tone of #a2c4c9
+    '#4a7bbf',  # Darker blue tone of #a4c2f4
+    '#4e92b8',  # Darker blue tone of #9fc5e8
+    '#6c5ba3',  # Darker purple tone of #b4a7d6
+    '#a35f88',  # Darker pink-purple tone of #d5a6bd
+    '#892f15',  # Darker red tone of #cc4125
+    '#a73f3f',  # Darker red tone of #e06666
+    '#b86b35',  # Darker orange tone of #f6b26b
+    '#d6ac34',  # Darker yellow tone of #ffd966
+    '#5d8e52',  # Darker green tone of #93c47d
+    '#43696d',  # Darker teal tone of #76a5af
+    '#3d64b3',  # Darker blue tone of #6d9eeb
+    '#4176a5',  # Darker blue tone of #6fa8dc
+    '#654da6',  # Darker purple tone of #8e7cc3
+    '#8f5477',  # Darker pink tone of #c27ba0
     ]
+    # light_colors = [
+    # '#e6b8af',
+    # '#f4cccc',
+    # '#fce5cd',
+    # '#fff2cc',
+    # '#d9ead3',
+    # '#d0e0e3',
+    # '#c9daf8',
+    # '#cfe2f3',
+    # '#d9d2e9',
+    # '#ead1dc',
+    # '#dd7e6b',
+    # '#ea9999',
+    # '#f9cb9c',
+    # '#ffe599',
+    # '#b6d7a8',
+    # '#a2c4c9',
+    # '#a4c2f4',
+    # '#9fc5e8',
+    # '#b4a7d6',
+    # '#d5a6bd',
+    # '#cc4125',
+    # '#e06666',
+    # '#f6b26b',
+    # '#ffd966',
+    # '#93c47d',
+    # '#76a5af',
+    # '#6d9eeb',
+    # '#6fa8dc',
+    # '#8e7cc3',
+    # '#c27ba0',
+    # ]
 
     index = int(value) % 30
     return light_colors[index]
@@ -103,6 +135,22 @@ Tags = (
     ('TRS', 'Confident'),
     ('SSP', 'Suspected'),
     ('IFR', 'Inferred'),
+    ('UND', 'Undecided'),
+)
+
+DataTypes = (
+    ('A/P/U/~', 'A/P/U/~'),
+    ('RANGE', 'RANGE'),
+    ('TEXT', 'TEXT'),
+    ('CHOICES', 'CHOICES'),
+    ('COMPLEX', 'COMPLEX'),
+)
+
+CityTags = (
+    ('1', '1'),
+    ('2', '2'),
+    ('3', '3'),
+    ('4', '4'),
 )
 
 APS = 'A;P*'
@@ -171,7 +219,7 @@ def return_citations_for_comments(self):
         str: The citations of the model instance, separated by comma.
     """
     if self.comment_citations.all():
-        return ', '.join([' <a href="' + citation.zoteroer() + '">' + citation.citation_short_title + '</a>' for citation in self.comment_citations.all()])
+        return ', '.join([' <a class="fw-bold" href="' + citation.zoteroer() + '">' + citation.citation_short_title + '</a>' for citation in self.comment_citations.all()])
     
 def return_number_of_citations_for_comments(self):
     """
@@ -193,7 +241,7 @@ def return_citations_plus_for_comments(self):
     """
     get_scp_tr = ScpThroughCtn.objects.filter(seshatcommentpart=self.id)
     if get_scp_tr:
-        return ', '.join([' <a href="' + x.citation.zoteroer() + '">' + x.citation.citation_short_title + '</a>' for x in get_scp_tr])
+        return ', '.join([' <a class="fw-bold" href="' + x.citation.zoteroer() + '">' + x.citation.citation_short_title + '</a>' for x in get_scp_tr])
     
 def return_number_of_citations_plus_for_comments(self):
     """
@@ -208,7 +256,12 @@ def return_number_of_citations_plus_for_comments(self):
     return 0
 
 
-        
+class Prec_met_instance(models.Model):
+    name = models.CharField(max_length=100, default="precious_metal_instance")
+    metal = models.CharField(max_length=100,)
+
+    def __str__(self) -> str:
+        return self.metal
 
 class SeshatPrivateComment(models.Model):
     """
@@ -222,7 +275,7 @@ class SeshatPrivateComment(models.Model):
             private_comment_parts = []
             for private_comment_part in all_private_comment_parts:
                 my_color = give_me_a_color_for_expert(private_comment_part.private_comment_owner.id)
-                private_comment_full_text = f'<span class="badge text-dark fs-6 border border-dark" style="background:{my_color};">' + str(private_comment_part.private_comment_owner) + "</span> " + private_comment_part.private_comment_part_text + "<br>"
+                private_comment_full_text = f'<span class="badge text-dark fs-6" style="border: 2px solid {my_color};">' + str(private_comment_part.private_comment_owner) + "</span> " + private_comment_part.private_comment_part_text + "<br>"
                 private_comment_parts.append(private_comment_full_text)
             if not private_comment_parts or private_comment_parts == [None]:
                 to_be_shown = " Nothing "
@@ -234,6 +287,103 @@ class SeshatPrivateComment(models.Model):
             to_be_shown = "EMPTY_PRIVATE_COMMENT"
         return f'{to_be_shown}'
     
+    def show_inline(self) -> str:
+        all_private_comment_parts = self.inner_private_comments_related.all().order_by('created_date')
+        if all_private_comment_parts:
+            private_comment_parts = []
+            for private_comment_part in all_private_comment_parts:
+                # Assign a color for the owner
+                owner_color = give_me_a_color_for_expert(private_comment_part.private_comment_owner.id)
+
+                # Create the owner badge
+                owner_badge = (
+                    f'<span class="text-dark px-1 fs-6" '
+                    f'style="border: 2px solid {owner_color}; border-left: 10px solid {owner_color}; border-radius:5px;">'
+                    f'{private_comment_part.private_comment_owner}</span>'
+                )
+
+                # Assign colors to each reader and create reader badges
+                reader_badges = []
+                for reader in private_comment_part.private_comment_reader.all():
+                    reader_color = give_me_a_color_for_expert(reader.id)  # Use the same function for readers
+                    reader_badge = (
+                        f'<span class="text-dark px-1" '
+                        f'style="border: 2px solid {reader_color}; border-left: 10px solid {reader_color}; border-radius:5px;">'
+                        f'{reader}</span>'
+                    )
+                    reader_badges.append(reader_badge)
+
+                # Combine the owner badge, reader badges, and comment text
+                readers_html = "<i class='fa-solid fa-at text-secondary'></i>&nbsp;" + " ".join(reader_badges) if reader_badges else " "
+                private_comment_full_text = (
+                    f"<div class='pb-3'> {owner_badge} {readers_html} "
+                    f"<span class='text-secondary'> {private_comment_part.private_comment_part_text}</span></div>"
+                    
+                )
+                private_comment_parts.append(private_comment_full_text)
+
+            if not private_comment_parts or private_comment_parts == [None]:
+                to_be_shown = " Nothing "
+            else:
+                to_be_shown = " ".join(private_comment_parts)
+        elif self.text and not all_private_comment_parts:
+            to_be_shown = "No Private Comments."
+        else:
+            to_be_shown = "EMPTY_PRIVATE_COMMENT"
+        return f'{to_be_shown}'
+    
+    def show_inline_short(self) -> str:
+        all_private_comment_parts = self.inner_private_comments_related.all().order_by('created_date')
+        if all_private_comment_parts:
+            private_comment_parts = []
+            for private_comment_part in all_private_comment_parts:
+                # Assign a color for the owner
+                owner_color = give_me_a_color_for_expert(private_comment_part.private_comment_owner.id)
+
+                # Create the owner badge
+                owner_badge = (
+                    f'<span class="text-dark px-1 fs-6" '
+                    f'style="border: 2px solid {owner_color}; border-left: 10px solid {owner_color}; border-radius:5px;">'
+                    f'{private_comment_part.private_comment_owner}</span>'
+                )
+
+                # Assign colors to each reader and create reader badges
+                reader_badges = []
+                for reader in private_comment_part.private_comment_reader.all():
+                    reader_color = give_me_a_color_for_expert(reader.id)  # Use the same function for readers
+                    reader_badge = (
+                        f'<span class="text-dark px-1" '
+                        f'style="border: 2px solid {reader_color}; border-left: 10px solid {reader_color}; border-radius:5px;">'
+                        f'{reader}</span>'
+                    )
+                    reader_badges.append(reader_badge)
+
+                # Combine the owner badge, reader badges, and comment text
+                readers_html = "<i class='fa-solid fa-at text-secondary'></i>&nbsp;" + " ".join(reader_badges) if reader_badges else " "
+
+                if private_comment_part.private_comment_part_text.endswith("I would appreciate it if you could review it."):
+                    private_comment_full_text = (
+                        f"<div class='pb-3'><span class='text-secondary badge fs-6'> <i class='fa-solid fa-check-to-slot fs-6'></i> Review Request Sent By:</span> {owner_badge} {readers_html} </div>"
+                    )
+                else:
+                    private_comment_full_text = (
+                        f"<div class='pb-3'> {owner_badge} {readers_html} "
+                        f"<span class='text-secondary'> {private_comment_part.private_comment_part_text}</span></div>"
+                    )
+
+                private_comment_parts.append(private_comment_full_text)
+
+            if not private_comment_parts or private_comment_parts == [None]:
+                to_be_shown = " Nothing "
+            else:
+                to_be_shown = " ".join(private_comment_parts)
+        elif self.text and not all_private_comment_parts:
+            to_be_shown = "No Private Comments."
+        else:
+            to_be_shown = "EMPTY_PRIVATE_COMMENT"
+        return f'{to_be_shown}'
+    
+
     def get_absolute_url(self):
         """
         Returns the url to access a particular instance of the model.
@@ -257,7 +407,8 @@ class SeshatPrivateCommentPart(models.Model):
                                related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
     private_comment_reader = models.ManyToManyField(Seshat_Expert,  related_name="%(app_label)s_%(class)s_readers_related",
                                related_query_name="%(app_label)s_%(class)ss_readers", blank=True,)
-    created_date = models.DateTimeField(auto_now=True, blank=True, null=True)
+    is_done = models.BooleanField(default=False)
+    created_date = models.DateTimeField(auto_now_add=True, blank=True, null=True)
     last_modified_date = models.DateTimeField(auto_now=True, blank=True, null=True)
 
     def get_absolute_url(self):
@@ -354,6 +505,42 @@ class Nga(models.Model):
 
 
 
+
+class Continent(models.Model):
+    name = models.CharField(max_length=50, unique=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class CurrentCountry(models.Model):
+    flag_code = models.CharField(max_length=2, help_text="ISO 3166-1 alpha-2 country code (e.g., 'AF')", blank=True, null=True)
+    name = models.CharField(max_length=100, unique=True)
+    continent = models.ForeignKey(Continent, on_delete=models.PROTECT, related_name='countries')
+
+    class Meta:
+        verbose_name_plural = "Countries"
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+
+class PolityManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset()#.exclude(unreliable_instability_events=True)
+    
+    def for_user(self, user):
+        qs = super().get_queryset()
+        if user.has_perm('core.add_capital'):
+            return qs  # No filtering
+        return qs#.exclude(unreliable_instability_events=True)
+
+
 class Polity(models.Model):
     """
     Model representing a polity.
@@ -370,10 +557,15 @@ class Polity(models.Model):
     shapefile_name = models.CharField(max_length=300, blank=True, null=True)
     private_comment = models.TextField(blank=True, null=True,)
     private_comment_n = models.ForeignKey(SeshatPrivateComment, on_delete=models.DO_NOTHING, related_name="%(app_label)s_%(class)s_related", related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
+    unreliable_instability_events = models.BooleanField(default=False, blank=True, null=True)
+    is_empty_on_polaris_release = models.BooleanField(default=False, blank=True, null=True)
 
     created_date = models.DateTimeField(
         auto_now_add=True, blank=True, null=True)
     modified_date = models.DateTimeField(auto_now=True, blank=True, null=True)
+
+    objects = PolityManager()  # Replaces the default manager
+    all_objects = models.Manager()  # Optional: for access without filtering
 
     class Meta:
         """
@@ -403,6 +595,54 @@ class Polity(models.Model):
             raise ValidationError("End year cannot be greater than the current year")
         if self.start_year is not None and self.start_year > current_year:
             raise ValidationError("Start year cannot be greater than the current year")
+        
+    @property
+    def formatted_years(self):
+        if self.start_year == self.end_year:
+            if self.start_year is None:
+                return '<i class="fa-solid fa-minus"></i>'
+            if self.start_year < 0:
+                return f'{abs(self.start_year)} <small class="text-secondary fw-normal bce-color">BCE</small>'
+            else:
+                return f'{self.start_year} <small class="text-secondary fw-normal ce-color">CE</small>'
+        elif self.end_year is None:
+            if self.start_year is None:
+                return '<i class="fa-solid fa-minus"></i>'
+            if self.start_year < 0:
+                return f'{abs(self.start_year)} <small class="text-secondary fw-normal bce-color">BCE</small>'
+            else:
+                return f'{self.start_year} <small class="text-secondary fw-normal ce-color">CE</small>'
+        else:
+            if self.start_year < 0 and self.end_year < 0:
+                return f'{abs(self.start_year)} <small class="text-secondary fw-normal bce-color">BCE</small> <i class="fa-solid fa-arrow-right-long fa-2xs" style="color:rgb(151, 151, 151)"></i> {abs(self.end_year)} <small class="text-secondary fw-normal bce-color">BCE</small>'
+            elif self.start_year < 0 and self.end_year >= 0:
+                return f'{abs(self.start_year)} <small class="text-secondary fw-normal bce-color">BCE</small> <i class="fa-solid fa-arrow-right-long fa-2xs" style="color:rgb(151, 151, 151)"></i> {self.end_year} <small class="text-secondary fw-normal ce-color">CE</small>'
+            else:
+                return f'{self.start_year} <small class="text-secondary fw-normal ce-color">CE</small> <i class="fa-solid fa-arrow-right-long fa-2xs" style="color:rgb(151, 151, 151)"></i> {self.end_year} <small class="text-secondary fw-normal ce-color">CE</small>'
+            
+    @property
+    def formatted_years_text(self):
+        if self.start_year == self.end_year:
+            if self.start_year is None:
+                return '-'
+            if self.start_year < 0:
+                return f'{abs(self.start_year)} BCE'
+            else:
+                return f'{self.start_year} CE'
+        elif self.end_year is None:
+            if self.start_year is None:
+                return '-'
+            if self.start_year < 0:
+                return f'{abs(self.start_year)} BCE'
+            else:
+                return f'{self.start_year} CE'
+        else:
+            if self.start_year < 0 and self.end_year < 0:
+                return f'{abs(self.start_year)} BCE to {abs(self.end_year)} BCE'
+            elif self.start_year < 0 and self.end_year >= 0:
+                return f'{abs(self.start_year)} BCE to {self.end_year} CE'
+            else:
+                return f'{self.start_year} CE to {self.end_year} CE'
 
     def __str__(self) -> str:
         if self.long_name and self.new_name:
@@ -410,6 +650,25 @@ class Polity(models.Model):
         else:
             return self.name
 
+class Country(models.Model):
+    """
+    Model representing a country.
+    """
+    name = models.CharField(max_length=200)
+    polity = models.ForeignKey(
+        Polity, on_delete=models.SET_NULL, null=True, related_name="countries")
+
+    class Meta:
+        """
+        :noindex:
+        """
+        verbose_name = 'country'
+        verbose_name_plural = 'countries'
+        unique_together = ("name",)
+
+    def __str__(self) -> str:
+        return self.name
+    
 
 class Capital(models.Model):
     """
@@ -452,6 +711,88 @@ class Capital(models.Model):
         #ordering = ['-year']
         ordering = ['is_verified']
 
+class HabitationSite(models.Model):
+    """
+    Model representing a habitation site. Can be capital, major, or regular habitation site depending on its relation to a polity.
+    """
+    name = models.CharField(max_length=100)
+    alternative_names = models.CharField(max_length=300, blank=True, null=True)
+    current_country = models.CharField(max_length=100, blank=True, null=True)
+    current_country_obj = models.ForeignKey(CurrentCountry, on_delete=models.PROTECT, related_name="%(app_label)s_%(class)s_related", related_query_name="%(app_label)s_%(class)s",  null=True, blank=True)
+    latitude = models.DecimalField(max_digits=11, decimal_places=8, blank=True, null=True)
+    longitude = models.DecimalField(max_digits=11, decimal_places=8, blank=True, null=True)
+    url_on_the_map = models.URLField(max_length=200, blank=True, null=True)
+
+    is_verified = models.BooleanField(default=False, blank=True, null=True)
+    note = models.TextField(blank=True, null=True)
+
+    private_comment_n = models.ForeignKey(SeshatPrivateComment, on_delete=models.DO_NOTHING, related_name="%(app_label)s_%(class)s_related", related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
+
+
+    def __str__(self):
+        if self.name and self.alternative_names:
+            return f"{self.name} [{self.alternative_names}]"
+        return self.name
+
+    class Meta:
+        ordering = ['is_verified']
+
+
+
+
+class CityPolityRelation(models.Model):
+    """
+    Relationship between a City and a Polity over time.
+    """
+    CITY_ROLE_CHOICES = [
+        ("CAPITAL", "Capital"),
+        ("MAJOR", "Major Settlement"),
+        ("NORMAL", "Normal Settlement"),
+    ]
+
+    settlement = models.ForeignKey(HabitationSite, on_delete=models.CASCADE)
+    polity = models.ForeignKey(Polity, on_delete=models.CASCADE)
+    role = models.CharField(max_length=10, choices=CITY_ROLE_CHOICES)
+
+    year_from = models.IntegerField(blank=True, null=True)
+    year_to = models.IntegerField(blank=True, null=True)
+
+    is_verified = models.BooleanField(default=False, blank=True, null=True)
+    note = models.TextField(blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.settlement.name} ({self.role}) in {self.polity.name}"
+
+    class Meta:
+        verbose_name = "Settlement-Polity Relation"
+        verbose_name_plural = "Settlement-Polity Relations"
+
+    @property
+    def formatted_years(self):
+        if self.year_from is None and self.year_to is None:
+            return '<i class="fa-solid fa-minus"></i>'
+        if self.year_from == self.year_to:
+            if self.year_from is None:
+                return '&nbsp;'
+            elif self.year_from < 0:
+                return f'{abs(self.year_from)} <small class="text-secondary fw-light">BCE</small>'
+            else:
+                return f'{self.year_from} <small class="text-secondary fw-light">CE</small>'
+        elif self.year_to is None:
+            if self.year_from < 0:
+                return f'{abs(self.year_from)} <small class="text-secondary fw-light">BCE</small>'
+            else:
+                return f'{self.year_from} <small class="text-secondary fw-light">CE</small>'
+        else:
+            arrow = '<i class="fa-solid fa-arrow-right-long fa-2xs" style="color:rgb(151, 151, 151)"></i>'
+            if self.year_from < 0 and self.year_to < 0:
+                return f'{abs(self.year_from)} <small class="text-secondary fw-light">BCE</small> {arrow} {abs(self.year_to)} <small class="text-secondary fw-light">BCE</small>'
+            elif self.year_from < 0 and self.year_to >= 0:
+                return f'{abs(self.year_from)} <small class="text-secondary fw-light">BCE</small> {arrow} {self.year_to} <small class="text-secondary fw-light">CE</small>'
+            else:
+                return f'{self.year_from} <small class="text-secondary fw-light">CE</small> {arrow} {self.year_to} <small class="text-secondary fw-light">CE</small>'
+            
+
     
 class Ngapolityrel(models.Model):
     """
@@ -472,24 +813,7 @@ class Ngapolityrel(models.Model):
         else:
             return str(self.id)
 
-class Country(models.Model):
-    """
-    Model representing a country.
-    """
-    name = models.CharField(max_length=200)
-    polity = models.ForeignKey(
-        Polity, on_delete=models.SET_NULL, null=True, related_name="countries")
 
-    class Meta:
-        """
-        :noindex:
-        """
-        verbose_name = 'country'
-        verbose_name_plural = 'countries'
-        unique_together = ("name",)
-
-    def __str__(self) -> str:
-        return self.name
 
 
 class Section(models.Model):
@@ -497,15 +821,29 @@ class Section(models.Model):
     Model representing a section.
     """
     name = models.CharField(max_length=200)
+    seshat_db_section = models.CharField(max_length=200, null=True, blank=True,)
+    db_table_name = models.CharField(max_length=100, null=True, blank=True,)
+    sort_order = models.PositiveIntegerField(default=0)
+
+
 
     def __str__(self) -> str:
         return self.name
 
+    def augmented_str(self) -> str:
+        if self.seshat_db_section and self.name:
+            return self.seshat_db_section + '_' + self.name
+        else:
+            return self.name
+
+    
     class Meta:
         """
         :noindex:
         """
-        unique_together = ("name",)
+        unique_together = ("name", 'seshat_db_section')
+        ordering = ['sort_order']
+
 
 
 class Subsection(models.Model):
@@ -515,6 +853,8 @@ class Subsection(models.Model):
     name = models.CharField(max_length=200)
     section = models.ForeignKey(
         Section, on_delete=models.SET_NULL, null=True, related_name="subsections")
+    sort_order = models.PositiveIntegerField(default=0)
+
 
     def __str__(self) -> str:
         return self.name
@@ -524,52 +864,37 @@ class Subsection(models.Model):
         :noindex:
         """
         unique_together = ("name", "section")
+        ordering = ['sort_order']
 
-
-# def get_all_vars_for_hierarchy():
-#     my_vars = []
-#     for ct in ContentType.objects.all():
-#         m = ct.model_class()
-#         if m.__module__ == "seshat.apps.crisisdb.models":
-#             app_name = m.__module__.split('.')[-2] + '_'
-#             better_key = app_name + m.__name__
-#             better_value = m.__name__.replace('_', ' ')
-#             inner_tuple = (better_key, better_value)
-#             my_vars.append(inner_tuple)
-#             #print(better_key, ': ', better_value)
-#             # print(f"{m.__module__}.{m.__name__}\t{m._default_manager.count()}")
-#     return (my_vars)
-
-
-# def ready(self):
-#     def get_all_vars_for_hierarchy():
-#         my_vars = []
-#         for ct in ContentType.objects.all():
-#             m = ct.model_class()
-#             if m.__module__ == "seshat.apps.crisisdb.models":
-#                 app_name = m.__module__.split('.')[-2] + '_'
-#                 better_key = app_name + m.__name__
-#                 better_value = m.__name__.replace('_', ' ')
-#                 inner_tuple = (better_key, better_value)
-#                 my_vars.append(inner_tuple)
-#                 #print(better_key, ': ', better_value)
-#                 # print(f"{m.__module__}.{m.__name__}\t{m._default_manager.count()}")
-#         return (my_vars)
-#     print(get_all_vars_for_hierarchy())
 
 
 class Variablehierarchy(models.Model):
     """
     Model representing a variable hierarchy.
     """
+    ACCESS_TYPES = [
+        ('public', 'public'),
+        ('private', 'private'),
+        ('some_polities_are_public', 'some_polities_are_public'),
+    ]
     name = models.CharField(
         max_length=200)
+    canonical_name = models.CharField(
+        max_length=200, null=True, blank=True,)
     section = models.ForeignKey(
         Section, on_delete=models.SET_NULL, null=True, blank=True,)
     subsection = models.ForeignKey(
         Subsection, on_delete=models.SET_NULL, null=True, blank=True,)
     is_verified = models.BooleanField(default=False)
     explanation = models.TextField(blank=True, null=True,)
+    data_unit = models.TextField(blank=True, null=True,)
+    data_type =models.CharField(max_length=50, choices=DataTypes, default="A/P/U/~", blank=True, null=True,)
+    data_type_definition = models.TextField(blank=True, null=True,)
+    api_endpoint = models.TextField(blank=True, null=True,)
+    who_can_access = models.CharField(max_length=50, choices=ACCESS_TYPES, default='private')
+    private_comment = models.ForeignKey(SeshatPrivateComment, on_delete=models.DO_NOTHING, related_name="%(app_label)s_%(class)s_related", related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
 
     def __str__(self) -> str:
         return self.name
@@ -579,6 +904,7 @@ class Variablehierarchy(models.Model):
         :noindex:
         """
         unique_together = ("name", "section", "subsection")
+        ordering = ['sort_order']
 
 
 class Reference(models.Model):
@@ -590,20 +916,27 @@ class Reference(models.Model):
     creator = models.CharField(max_length=500, )
     zotero_link = models.CharField(max_length=500, blank=True, null=True)
     long_name = models.CharField(max_length=500, blank=True, null=True)
+    item_type = models.CharField(max_length=100, blank=True, null=True)
     url_link = models.TextField(max_length=500, validators=[URLValidator()], blank=True, null=True)
-    created_date = models.DateTimeField(auto_now_add=True, blank=True, null=True)
+    created_date = models.DateTimeField(blank=True, null=True)
     modified_date = models.DateTimeField(auto_now=True, blank=True, null=True)
 
     def __str__(self) -> str:
         original_title = self.title
+        if self.item_type:
+            my_item = self.item_type
+        else:
+            my_item = 'No_Item_Type'
         if len(original_title) > 60:
             shorter_title = original_title[0:60] + original_title[60:].split(" ")[0] + " ..."
         else:
             shorter_title = original_title
-        if self.year:
-            return "(%s_%s): %s" % (self.creator, self.year, shorter_title,)
+        if self.year and self.year > 1:
+            return "%s: (%s_%s) %s" % (my_item, self.creator, self.year, shorter_title,)
         else:
-            return "(%s_XXXX): %s" % (self.creator, shorter_title,)
+            return "%s: (%s) %s" % (my_item, self.creator, shorter_title,)
+
+
 
     @property
     def reference_short_title(self):
@@ -714,6 +1047,8 @@ class Citation(models.Model):
 
         if self.ref and self.ref.zotero_link and "NOZOTERO_LINK" in self.ref.zotero_link:
             return f'(NOZOTERO: {shorter_name})'
+        if self.ref and self.ref.creator and self.ref.item_type and self.ref.creator == 'NO_CREATOR':
+            return f'{self.ref.item_type}_{shorter_name}'
         if self.ref and self.ref.creator:
             if self.page_from == None and self.page_to == None:
                 return '({0} {1}): {2}'.format(self.ref.creator, self.ref.year, shorter_title)
@@ -825,8 +1160,19 @@ class Citation(models.Model):
         else:
             shorter_name = "BlaBla"
 
+        original_title = self.ref.title
+        if original_title and len(original_title) > 30:
+           shorter_title = original_title[0:30] + original_title[30:].split(" ")[0] + "..."
+        elif original_title:
+            shorter_title = original_title
+        else:
+            shorter_title = "BlaBla"
+
         if "NOZOTERO_LINK" in self.ref.zotero_link:
             return f'(NOZOTERO: {shorter_name})'
+        
+        if self.ref and self.ref.creator and self.ref.item_type and self.ref.creator == 'NO_CREATOR' and self.ref.title:
+            return f'[{self.ref.item_type}_{shorter_title}]'
 
         if self.page_from == None and self.page_to == None:
             return '[{0} {1}]'.format(self.ref.creator, self.ref.year)
@@ -1052,12 +1398,23 @@ class ScpThroughCtn(models.Model):
     parent_paragraphs = models.TextField(blank=True, null=True,)
 
 
+class ExcludeFlaggedPolityManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset()#.exclude(polity__unreliable_instability_events=True)
+    
+    def for_user(self, user):
+        qs = super().get_queryset()
+        if user.has_perm('core.add_capital'):
+            return qs  # No filtering
+        return qs#.exclude(polity__unreliable_instability_events=True)
+
+
 class SeshatCommon(models.Model):
     """
     Model representing a common Seshat model.
     """
     polity = models.ForeignKey(Polity, on_delete=models.SET_NULL, related_name="%(app_label)s_%(class)s_related",
-                               related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
+                               related_query_name="%(app_label)s_%(class)s", null=True,)
     name = models.CharField(
         max_length=200,)
     year_from = models.IntegerField(blank=True, null=True)
@@ -1081,8 +1438,13 @@ class SeshatCommon(models.Model):
     drb_reviewed = models.BooleanField(null=True, blank=True, default=False)
     curator = models.ManyToManyField(Seshat_Expert,  related_name="%(app_label)s_%(class)s_related",
                                related_query_name="%(app_label)s_%(class)ss", blank=True,)
-    comment = models.ForeignKey(SeshatComment, on_delete=models.DO_NOTHING, related_name="%(app_label)s_%(class)s_related", related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
+    comment = models.ForeignKey(SeshatComment, on_delete=models.SET_NULL, related_name="%(app_label)s_%(class)s_related", related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
     private_comment = models.ForeignKey(SeshatPrivateComment, on_delete=models.DO_NOTHING, related_name="%(app_label)s_%(class)s_related", related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
+
+
+    # Custom managers
+    objects = ExcludeFlaggedPolityManager()     # Default manager filters out flagged polities
+    all_objects = models.Manager()              # Optional full access
 
     class Meta:
         """
@@ -1090,6 +1452,203 @@ class SeshatCommon(models.Model):
         """
         abstract = True
         ordering = ['polity']
+
+    def curators_list(self):
+        my_list = [f'{curator.user.full_name} ({curator.role})' for curator in self.curator.all()]
+        return ", ".join(my_list) if my_list else None
+
+        
+    def curators_list_ids(self):
+        my_list = [curator.id for curator in self.curator.all()]
+        return my_list if my_list else None
+
+        
+    def researchers_list(self):
+        researchers = self.curator.filter(role__in=['Researcher', 'Seshat Admin', 'Lead Researcher'])  
+        my_list = [f'{curator.user.full_name} ({curator.role})' for curator in researchers]
+        return ", ".join(my_list) if my_list else None
+    
+        
+    def researchers_list_ids(self):
+        researchers = self.curator.filter(role__in=['Researcher', 'Seshat Admin', 'Lead Researcher'])  
+        my_list = [curator.id for curator in researchers]
+        return my_list if my_list else None
+    
+        
+    def seshat_experts_list(self):
+        seshat_experts = self.curator.filter(role__in=['Seshat Expert',])  
+        my_list = [f'{curator.user.full_name} ({curator.role})' for curator in seshat_experts]
+        return ", ".join(my_list) if my_list else None
+    
+        
+    def seshat_experts_list_ids(self):
+        seshat_experts = self.curator.filter(role__in=['Seshat Expert',])  
+        my_list = [curator.id for curator in seshat_experts]
+        return my_list if my_list else None
+    
+    @property
+    def formatted_years(self):
+        if self.year_from is None and self.year_to is None:
+            return '<i class="fa-solid fa-minus"></i>'
+
+        if self.year_to is None:
+            if self.year_from < 0:
+                return f'{abs(self.year_from)} <small class="text-secondary fw-light">BCE</small>'
+            else:
+                return f'{self.year_from} <small class="text-secondary fw-light">CE</small>'
+        elif self.year_from is None:
+            if self.year_to < 0:
+                return f'{abs(self.year_to)} <small class="text-secondary fw-light">BCE</small>'
+            else:
+                return f'{self.year_to} <small class="text-secondary fw-light">CE</small>'
+        elif self.year_from == self.year_to:
+            if self.year_from is None:
+                return '&nbsp;'
+            elif self.year_from < 0:
+                return f'{abs(self.year_from)} <small class="text-secondary fw-light">BCE</small>'
+            else:
+                return f'{self.year_from} <small class="text-secondary fw-light">CE</small>'
+        else:
+            arrow = '<i class="fa-solid fa-arrow-right-long fa-2xs" style="color:rgb(151, 151, 151)"></i>'
+            if self.year_from < 0 and self.year_to < 0:
+                return f'{abs(self.year_from)} <small class="text-secondary fw-light">BCE</small> {arrow} {abs(self.year_to)} <small class="text-secondary fw-light">BCE</small>'
+            elif self.year_from < 0 and self.year_to >= 0:
+                return f'{abs(self.year_from)} <small class="text-secondary fw-light">BCE</small> {arrow} {self.year_to} <small class="text-secondary fw-light">CE</small>'
+            else:
+                return f'{self.year_from} <small class="text-secondary fw-light">CE</small> {arrow} {self.year_to} <small class="text-secondary fw-light">CE</small>'
+            
+    @property
+    def formatted_years_text(self):
+        if self.year_from is None and self.year_to is None:
+            return '-'
+
+        if self.year_to is None:
+            if self.year_from < 0:
+                return f'{abs(self.year_from)}  BCE'
+            else:
+                return f'{self.year_from}  CE'
+        elif self.year_from is None:
+            if self.year_to < 0:
+                return f'{abs(self.year_to)}  BCE'
+            else:
+                return f'{self.year_to}  CE'
+        elif self.year_from == self.year_to:
+            if self.year_from is None:
+                return ' '
+            elif self.year_from < 0:
+                return f'{abs(self.year_from)}  BCE'
+            else:
+                return f'{self.year_from}  CE'
+        else:
+            arrow = 'to'
+            if self.year_from < 0 and self.year_to < 0:
+                return f'{abs(self.year_from)}  BCE {arrow} {abs(self.year_to)}  BCE'
+            elif self.year_from < 0 and self.year_to >= 0:
+                return f'{abs(self.year_from)}  BCE {arrow} {self.year_to}  CE'
+            else:
+                return f'{self.year_from}  CE {arrow} {self.year_to}  CE'
+
+
+
+class ScientificResource(models.Model):
+    RESOURCE_TYPES = [
+        ('article', 'Article'),
+        ('dataset', 'Dataset'),
+        ('book', 'Book'),
+        ('report', 'Report'),
+        ('thesis', 'Thesis'),
+        ('code', 'Code Repository'),
+        ('other', 'Other'),
+    ]
+
+    title = models.CharField(max_length=500)
+    description = models.TextField(blank=True, null=True)
+    authors = models.CharField(max_length=500, help_text="List of authors, separated by commas", blank=True, null=True)
+    publication_year = models.PositiveIntegerField(blank=True, null=True)
+    resource_type = models.CharField(max_length=20, choices=RESOURCE_TYPES, default='article')
+    url = models.URLField(blank=True, null=True)
+    doi = models.CharField(max_length=100, blank=True, null=True, help_text="Digital Object Identifier if available")
+    date_added = models.DateTimeField(auto_now_add=True, blank=True, null=True,)
+    last_updated = models.DateTimeField(auto_now=True, blank=True, null=True,)
+    is_peer_reviewed = models.BooleanField(default=False, blank=True, null=True,)
+    file_name = models.CharField(max_length=500, blank=True, null=True)
+
+    class Meta:
+        ordering = ['-publication_year', 'title']
+
+    def __str__(self):
+        return f"{self.title} ({self.publication_year})"
+    
+
+class SeshatCityCommon(models.Model):
+    """
+    Model representing a common Seshat model.
+    """
+    settlement = models.ForeignKey(HabitationSite, on_delete=models.SET_NULL, related_name="%(app_label)s_%(class)s_related",
+                               related_query_name="%(app_label)s_%(class)s", null=True,)
+    name = models.CharField(
+        max_length=200,)
+    year_from = models.IntegerField(blank=True, null=True)
+    year_to = models.IntegerField(blank=True, null=True,)
+    # exra vars will be added in between
+    description = models.TextField(
+        blank=True, null=True,)
+    note = models.TextField(
+        blank=True, null=True,)
+    general_ref = models.ForeignKey(ScientificResource, on_delete=models.SET_NULL,  related_name="%(app_label)s_%(class)s_related",
+                               related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
+    finalized = models.BooleanField(default=False)
+    created_date = models.DateTimeField(
+        auto_now_add=True, blank=True, null=True)
+    modified_date = models.DateTimeField(auto_now=True, blank=True, null=True)
+    tag = models.CharField(max_length=5, choices=CityTags, default="1")
+    is_disputed = models.BooleanField(default=False, blank=True, null=True)
+    is_uncertain = models.BooleanField(default=False, blank=True, null=True)
+    expert_reviewed = models.BooleanField(null=True, blank=True, default=False)
+    curator = models.ManyToManyField(Seshat_Expert,  related_name="%(app_label)s_%(class)s_related",
+                               related_query_name="%(app_label)s_%(class)ss", blank=True,)
+    comment = models.ForeignKey(SeshatComment, on_delete=models.SET_NULL, related_name="%(app_label)s_%(class)s_related", related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
+    private_comment = models.ForeignKey(SeshatPrivateComment, on_delete=models.DO_NOTHING, related_name="%(app_label)s_%(class)s_related", related_query_name="%(app_label)s_%(class)s", null=True, blank=True)
+
+    class Meta:
+        """
+        :noindex:
+        """
+        abstract = True
+        ordering = ['settlement']
+
+    def curators_list(self):
+        my_list = [f'{curator.user.full_name} ({curator.role})' for curator in self.curator.all()]
+        return ", ".join(my_list) if my_list else None
+
+        
+    def curators_list_ids(self):
+        my_list = [curator.id for curator in self.curator.all()]
+        return my_list if my_list else None
+
+        
+    def researchers_list(self):
+        researchers = self.curator.filter(role__in=['Researcher', 'Seshat Admin', 'Lead Researcher'])  
+        my_list = [f'{curator.user.full_name} ({curator.role})' for curator in researchers]
+        return ", ".join(my_list) if my_list else None
+    
+        
+    def researchers_list_ids(self):
+        researchers = self.curator.filter(role__in=['Researcher', 'Seshat Admin', 'Lead Researcher'])  
+        my_list = [curator.id for curator in researchers]
+        return my_list if my_list else None
+    
+        
+    def seshat_experts_list(self):
+        seshat_experts = self.curator.filter(role__in=['Seshat Expert',])  
+        my_list = [f'{curator.user.full_name} ({curator.role})' for curator in seshat_experts]
+        return ", ".join(my_list) if my_list else None
+    
+        
+    def seshat_experts_list_ids(self):
+        seshat_experts = self.curator.filter(role__in=['Seshat Expert',])  
+        my_list = [curator.id for curator in seshat_experts]
+        return my_list if my_list else None
 
 
 # class Annual_wages(SeshatCommon):
@@ -1121,15 +1680,14 @@ class Religion(models.Model):
 
 # Shapefile models
 
-class VideoShapefile(models.Model):
+class Cliopatria(models.Model):
     """
-    Model representing a video shapefile.
+    Model representing Cliopatria polity borders dataset.
     """
     id = models.AutoField(primary_key=True)
     geom = models.MultiPolygonField()
     simplified_geom = models.MultiPolygonField(null=True)
     name=models.CharField(max_length=100)
-    polity=models.CharField(max_length=100)
     wikipedia_name=models.CharField(max_length=100, null=True)
     seshat_id=models.CharField(max_length=100)
     area=models.FloatField()
@@ -1138,6 +1696,8 @@ class VideoShapefile(models.Model):
     polity_start_year=models.IntegerField()
     polity_end_year=models.IntegerField()
     colour=models.CharField(max_length=7)
+    components=models.CharField(max_length=500, null=True)
+    member_of=models.CharField(max_length=500, null=True)
 
     def __str__(self):
         return "Name: %s" % self.name
@@ -1224,3 +1784,4 @@ class GADMProvinces(models.Model):
 
     def __str__(self):
         return "Name: %s" % self.name
+    

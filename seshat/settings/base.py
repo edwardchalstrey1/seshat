@@ -13,8 +13,9 @@ import os
 
 import django_heroku
 
-import dj_database_url
-from decouple import Csv, config
+# import dj_database_url
+from decouple import config
+# from decouple import Csv
 import sys
 
 from django.contrib.messages import constants as messages
@@ -40,15 +41,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config(
     "SECRET_KEY", default="django-insecure$seshat.settings.local")
 
-DEBUG = config("DEBUG", default=True, cast=bool)
+DEBUG = False
+if os.path.exists(local_env_path):
+    DEBUG = config("DEBUG", default=True, cast=bool) 
 
-if DEBUG:
-    MY_CURRENT_SERVER = "http://127.0.0.1:8000"
-else:
-    MY_CURRENT_SERVER = "https://www.majidbenam.com"
+# if DEBUG:
+#     MY_CURRENT_SERVER = "http://127.0.0.1:8000"
+# else:
+#     MY_CURRENT_SERVER = "https://www.majidbenam.com"
 
 #ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="127.0.0.1,localhost", cast=Csv())
-ALLOWED_HOSTS = ['seshatdb.herokuapp.com', '127.0.0.1',
+ALLOWED_HOSTS = ['seshatdb.herokuapp.com', 'www.127.0.0.1',
                  'majidbenam.com', 'www.majidbenam.com', 'https://majidbenam.com']
 
 
@@ -72,11 +75,14 @@ INSTALLED_APPS = [
     "seshat.apps.sc",
     "seshat.apps.wf",
     "seshat.apps.rt",
+    "seshat.apps.ec",
+    "seshat.apps.stlm",
     "seshat.apps.crisisdb",
     "seshat.apps.seshat_api",
     "django_filters",
     "corsheaders",
     "rest_framework",
+    "rest_framework_gis",
     "mathfilters",
     # all-auth
     'allauth',
@@ -87,6 +93,7 @@ INSTALLED_APPS = [
     'django.contrib.gis',
     'leaflet',
     #'easyaudit',
+    'rest_framework.authtoken'
 ]
 
 AUTHENTICATION_BACKENDS = [
@@ -132,7 +139,7 @@ if not os.path.exists(local_env_path) and not os.getenv('GITHUB_ACTIONS') == 'tr
             'APP': {
                 'client_id': config('GOOGLE_APP_CLIENT_ID'),
                 'secret': config('GOOGLE_APP_SECRET_KEY'),
-                'redirect_uris': ['https://seshat-db.com/accounts/google/login/callback/'],
+                'redirect_uris': ['http://seshatdata.com/accounts/google/login/callback/', 'http://localhost'],
             # 'key': ''
             },
 
@@ -206,6 +213,30 @@ TEMPLATES = [
 """TEMPLATES defines the list of engines that Django can use to render templates."""
 
 
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {
+        'require_debug_false': {
+            '()': 'django.utils.log.RequireDebugFalse'
+        }
+    },
+    'handlers': {
+        'mail_admins': {
+            'level': 'ERROR',
+            'filters': ['require_debug_false'],
+            'class': 'django.utils.log.AdminEmailHandler'
+        }
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['mail_admins'],
+            'level': 'ERROR',
+            'propagate': True,
+        },
+    }
+}
+
 # ==============================================================================
 # DATABASES SETTINGS
 # ==============================================================================
@@ -259,7 +290,7 @@ AUTH_PASSWORD_VALIDATORS = [
 AUTH_PASSWORD_VALIDATORS defines the validators that are used to check the strength of passwords.
 """
 
-CSRF_TRUSTED_ORIGINS = ['https://majidbenam.com', 'http://*.majidbenam.com', 'http://majidbenam.com',
+CSRF_TRUSTED_ORIGINS = ['https://majidbenam.com', 'http://*.majidbenam.com', 'http://majidbenam.com', 
                         'https://seshatdb.herokuapp.com', 'http://seshatdb.herokuapp.com', 'https://*.majidbenam.com', ]  # the most important one is the last one.
 """CSRF_TRUSTED_ORIGINS defines the trusted origins for Cross-Site Request Forgery (CSRF) protection."""
 #USE_X_FORWARDED_HOST = True
@@ -408,6 +439,11 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny',
     ],
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ),
+    'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend'],
 }
 """
 REST_FRAMEWORK defines the default settings for the Django REST framework.
@@ -442,10 +478,11 @@ if sys.platform.startswith('darwin'): # macOS
     GDAL_LIBRARY_PATH = '/opt/homebrew/opt/gdal/lib/libgdal.dylib'
     GEOS_LIBRARY_PATH = '/opt/homebrew/opt/geos/lib/libgeos_c.dylib'
 else: # linux
-    GDAL_LIBRARY_PATH = '/usr/lib/libgdal.so'
     if os.getenv('GITHUB_ACTIONS') == 'true':
+        GDAL_LIBRARY_PATH = '/usr/lib/libgdal.so'
         GEOS_LIBRARY_PATH = '/usr/lib/x86_64-linux-gnu/libgeos_c.so'
     else:
+        GDAL_LIBRARY_PATH = '/usr/lib/libgdal.so.30'
         # TODO: find a way to specify this based on the VM: aarch64 or x86_64
         # GEOS_LIBRARY_PATH = '/usr/lib/aarch64-linux-gnu/libgeos_c.so'
         GEOS_LIBRARY_PATH = '/usr/lib/x86_64-linux-gnu/libgeos_c.so'
@@ -454,3 +491,7 @@ SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 """
 SECURE_CROSS_ORIGIN_OPENER_POLICY is set to None to disable the Cross-Origin Opener Policy.
 """
+
+# Cesium
+if not os.path.exists(local_env_path) and not os.getenv('GITHUB_ACTIONS') == 'true':
+    CESIUM_ION_ACCESS_TOKEN = config('CESIUM_ION_ACCESS')

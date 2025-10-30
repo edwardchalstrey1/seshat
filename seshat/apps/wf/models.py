@@ -17,26 +17,7 @@ from django.utils import translation
 from ..core.models import SeshatCommon, Certainty, Tags, Section, Subsection
 from seshat.apps.accounts.models import Seshat_Expert
 
-
-########## End of Model Imports
-
-########## Beginning of tuple choices for general Models
-ABSENT_PRESENT_CHOICES = (
-('present', 'present'),
-('absent', 'absent'),
-('unknown', 'unknown'),
-('A~P', 'Transitional (Absent -> Present)'),
-('P~A', 'Transitional (Present -> Absent)'),
-)
-
-
-
-
-########## TUPLE CHOICES THAT ARE THE SAME 
-
-########## END of tuple choices for general Models
-
-########## Beginning of Function Definitions for Social Complexity (Vars) Models
+from seshat.apps.sc.models import ABSENT_PRESENT_CHOICES
 
 def call_my_name(self):
     """
@@ -217,8 +198,12 @@ class Long_wall(SeshatCommon):
             return mark_safe(f"{self.long_wall_from:,} <span class='fw-light fs-6 text-secondary'> km </span>")
         elif self.long_wall_from is not None and self.long_wall_to is not None:
             return mark_safe(f"<span class='fw-light text-secondary'> [</span>{self.long_wall_from:,} <span class='fw-light text-secondary'> to </span> {self.long_wall_to:,}<span class='fw-light text-secondary'>] </span> <span class='fw-light fs-6 text-secondary'> km </span>")
-        elif self.long_wall_from == 0:
+        elif (self.long_wall_from == 0 or self.long_wall_to == 0) and self.tag == "SSP":
+            return "unknown"
+        elif (self.long_wall_from == 0 or self.long_wall_to == 0) and self.tag == "TRS":
             return "absent"
+        elif not self.long_wall_from and not self.long_wall_to and self.tag == "SSP":
+            return "unknown"
         elif self.long_wall_from is not None:
             return  mark_safe(f"{self.long_wall_from:,} <span class='fw-light fs-6 text-secondary'> km </span>")
         elif self.long_wall_to is not None:
